@@ -60,6 +60,9 @@ select{font-family:inherit;font-size:14px;padding:6px;border-radius:8px;border:1
 .hw{transition:color .25s,background .25s;border-radius:6px;padding:0 1px;cursor:pointer}
 .hw.h{color:transparent;background:#e3ebe7}
 .hw.k{background:rgba(201,162,74,.45)}
+.hw.x{color:#c0392b!important;background:#fde2df!important}
+.hw.ok{color:#1e7d4f}
+.mic{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0392b;margin-inline-end:6px;animation:pl 1s infinite}@keyframes pl{50%{opacity:.25}}
 .hn{font-size:18px;color:var(--gold)}
 .hrow{display:flex;gap:6px}.hrow .big{flex:1;margin:4px 0}
 body.dark .hw.h{background:#26352f}
@@ -175,18 +178,18 @@ body.dark .asb q{color:#9fd6c4}
     <div id="lList"></div>
   </section>
   <section class="view" id="v-hifz">
-    <h2 class="vt">🧠 بوابة الحفظ</h2><p class="sub">الآيات مخفية، وتظهر الكلمات واحدة واحدة مع صوت القارئ. كرّر حتى تحفظ، ثم جرّب «التسميع».</p>
+    <h2 class="vt">🧠 بوابة الحفظ</h2><p class="sub">الآيات مخفية، وتظهر الكلمات مع صوت القارئ، أو مع صوتك في وضع «🎙 أنا بسمّع».</p>
     <div class="memo hz">
       <label>السورة<select id="hS"></select></label>
       <label>من آية<select id="hFrom"></select></label>
       <label>إلى آية<select id="hTo"></select></label>
       <label>القارئ<select id="hRec"><option value="7">مشاري العفاسي</option><option value="6">محمود خليل الحصري</option><option value="9">محمد صديق المنشاوي</option><option value="3">عبد الرحمن السديس</option><option value="10">سعود الشريم</option><option value="97">ياسر الدوسري</option></select></label>
-      <label>طريقة الظهور<select id="hMode"><option value="w">كلمة كلمة مع الصوت</option><option value="a">الآية كاملة بعد سماعها</option><option value="t">تسميع: بدون صوت، اضغط لتظهر</option></select></label>
+      <label>طريقة الظهور<select id="hMode"><option value="w">كلمة كلمة مع الصوت</option><option value="a">الآية كاملة بعد سماعها</option><option value="r">🎙 أنا بسمّع: تظهر الكلمة لما أقولها</option><option value="t">تسميع: بدون صوت، اضغط لتظهر</option></select></label>
       <label>تكرار كل آية<select id="hRep"><option>1</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
       <label>إخفاء الآية من جديد عند كل تكرار<select id="hRehide"><option value="1" selected>نعم</option><option value="0">لا</option></select></label>
       <label>السرعة<select id="hSpeed"><option value="0.75">بطيئة</option><option value="1" selected>عادية</option><option value="1.25">سريعة</option></select></label>
     </div>
-    <div class="hrow"><button class="big" id="hGo">▶ ابدأ</button><button class="big o" id="hShow">👁 إظهار الكل</button><button class="big o" id="hHide">🙈 إخفاء الكل</button></div>
+    <div class="hrow"><button class="big" id="hGo">▶ ابدأ</button><button class="big o" id="hShow">👁 إظهار الكل</button><button class="big o" id="hHide">🙈 إخفاء الكل</button><button class="big o" id="hHint" style="display:none">💡 الكلمة التالية</button></div>
     <p class="sub" id="hStat"></p>
     <div class="hbox" id="hBox"></div>
   </section>
@@ -435,7 +438,7 @@ function hRender(){const [f,t]=hRange();let h='';for(let a=f;a<=t;a++){const A=H
   h+=`<div class="hv" id="hv${a}">${hTok(A).map((w,k)=>`<span class="hw h" data-k="${k}" onclick="this.classList.remove('h')">${w}</span>`).join(' ')} <span class="hn">﴿${a}﴾</span></div>`}
  $('#hBox').innerHTML=h||'<p class="sub">اختر السورة والآيات.</p>'}
 function hSet(a,show){document.querySelectorAll('#hv'+a+' .hw').forEach(w=>{w.classList.toggle('h',!show);w.classList.remove('k')})}
-function hStop(){HZ.run=false;hAu.pause();cancelAnimationFrame(HZ.raf);$('#hGo').textContent='▶ ابدأ';document.querySelectorAll('.hv.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.hw.k').forEach(e=>e.classList.remove('k'))}
+function hStop(){if(typeof RC!=='undefined'&&RC.on)rEnd(false);HZ.run=false;hAu.pause();cancelAnimationFrame(HZ.raf);$('#hGo').textContent='▶ ابدأ';document.querySelectorAll('.hv.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.hw.k').forEach(e=>e.classList.remove('k'))}
 function hVerse(a){HZ.v=a;document.querySelectorAll('.hv.now').forEach(e=>e.classList.remove('now'));const el=$('#hv'+a);if(el){el.classList.add('now');el.scrollIntoView({behavior:'smooth',block:'center'})}
  if($('#hRehide').value==='1'||HZ.c===0)hSet(a,false);const T=HZ.tm[a];hAu.currentTime=T.timestamp_from/1000;
  $('#hStat').textContent=`الآية ${a} · التكرار ${HZ.c+1} من ${$('#hRep').value}`}
@@ -447,10 +450,38 @@ function hTick(){if(!HZ.run)return;const t=hAu.currentTime*1000,a=HZ.v,T=HZ.tm[a
  if(t>=T.timestamp_to-40||hAu.ended){ws.forEach(w=>{w.classList.remove('h');w.classList.remove('k')});
   HZ.c++;const [f,to]=hRange();if(HZ.c<+$('#hRep').value){hVerse(a)}else if(a<to){HZ.c=0;hVerse(a+1)}else{hStop();$('#hStat').textContent='أحسنت! انتهى المقطع. جرّب «التسميع» من طريقة الظهور.';return}}
  HZ.raf=requestAnimationFrame(hTick)}
-$('#hGo').onclick=async()=>{if(HZ.run){hStop();return}const mode=$('#hMode').value;hRender();
+$('#hGo').onclick=async()=>{if(RC.on){rEnd(false);$('#hStat').textContent='توقف التسميع.';return}if(HZ.run){hStop();return}const mode=$('#hMode').value;if(mode==='r'){stop();rStart();return}hRender();
  if(mode==='t'){$('#hStat').textContent='اقرأ من حفظك، واضغط على الكلمة لتتأكد منها.';return}
  if(!(await hTimings()))return;stop();const [f]=hRange();HZ.c=0;HZ.run=true;hAu.playbackRate=+$('#hSpeed').value;$('#hGo').textContent='⏸ إيقاف';
  hVerse(f);try{await hAu.play()}catch(e){}HZ.raf=requestAnimationFrame(hTick)};
+
+// ===== التسميع بالصوت =====
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var RC={on:false,r:null,tg:[],base:0,ptr:0,miss:new Set()};
+function nrm(w){return w.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064A]/g,'')}
+function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m+n;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function near(s,t){if(!s||!t)return false;if(s===t)return true;if(s.length>=2&&(t.startsWith(s)||s.startsWith(t)))return true;
+ const s2=s.replace(/^(و|ف)/,''),t2=t.replace(/^(و|ف)/,'');if(s2===t2&&s2)return true;return lev(s,t)<=Math.max(1,Math.floor(Math.max(s.length,t.length)*0.34))}
+function rShow(){RC.tg.forEach((g,i)=>{const done=i<RC.ptr;g.el.classList.toggle('h',!done);g.el.classList.toggle('x',done&&RC.miss.has(i));g.el.classList.toggle('ok',done&&!RC.miss.has(i));g.el.classList.toggle('k',i===RC.ptr)});
+ const g=RC.tg[RC.ptr];document.querySelectorAll('.hv.now').forEach(e=>e.classList.remove('now'));
+ if(g){const v=g.el.closest('.hv');v.classList.add('now');if(RC.lastV!==v){RC.lastV=v;v.scrollIntoView({behavior:'smooth',block:'center'})}}
+ else rEnd(true)}
+function rMatch(text){const sp=text.split(/\s+/).map(nrm).filter(Boolean);let p=RC.base;const miss=new Set([...RC.miss].filter(i=>i<RC.base));
+ for(const s of sp){if(p>=RC.tg.length)break;if(near(s,RC.tg[p].n)){p++;continue}
+  for(let j=1;j<=2&&p+j<RC.tg.length;j++)if(near(s,RC.tg[p+j].n)){for(let q=p;q<p+j;q++)miss.add(q);p+=j+1;break}}
+ RC.ptr=p;RC.miss=miss;rShow()}
+function rStart(){if(!SR){$('#hStat').textContent='المتصفح ما بيدعم التعرّف على الصوت. افتح الصفحة بـChrome.';return}
+ hRender();RC.tg=[...document.querySelectorAll('#hBox .hw')].map(el=>({el,n:nrm(el.textContent)}));RC.base=0;RC.ptr=0;RC.miss=new Set();RC.lastV=null;RC.on=true;
+ $('#hGo').textContent='⏹ إيقاف';$('#hHint').style.display='';rShow();rListen()}
+function rListen(){const r=new SR();RC.r=r;r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+ r.onstart=()=>{$('#hStat').innerHTML='<span class="mic"></span>عم بسمعك… اقرأ من حفظك'};
+ r.onresult=e=>{if(!RC.on||RC.r!==r)return;const t=Array.from(e.results).map(x=>x[0].transcript).join(' ');rMatch(t);if(RC.on)$('#hStat').innerHTML='<span class="mic"></span>'+t.split(/\s+/).slice(-6).join(' ')};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){RC.on=false;rEnd(false);$('#hStat').textContent='اسمح للصفحة باستعمال المايكروفون من إعدادات المتصفح.'}};
+ r.onend=()=>{if(RC.on&&RC.r===r){RC.base=RC.ptr;try{rListen()}catch(e){}}};
+ try{r.start()}catch(e){}}
+function rEnd(done){RC.on=false;try{RC.r&&RC.r.stop()}catch(e){}$('#hGo').textContent='▶ ابدأ';$('#hHint').style.display='none';document.querySelectorAll('.hw.k').forEach(e=>e.classList.remove('k'));
+ if(done){const m=RC.miss.size;$('#hStat').textContent=m?`انتهيت. ${m} كلمة بالأحمر فاتتك أو ما انسمعت صح، راجعها.`:'ما شاء الله! سمّعت المقطع كامل بدون أخطاء.'}}
+$('#hHint').onclick=()=>{if(!RC.on)return;RC.miss.add(RC.ptr);RC.ptr++;RC.base=RC.ptr;try{RC.r.stop()}catch(e){}rShow()};
 $('#hS').onchange=()=>hLoad(+$('#hS').value,false);
 $('#hFrom').onchange=$('#hTo').onchange=()=>{hStop();hRender()};
 $('#hRec').onchange=()=>{hStop();localStorage.setItem('hifz_rec',$('#hRec').value);HZ.tm=null};
