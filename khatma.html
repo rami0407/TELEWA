@@ -92,10 +92,13 @@ function render(ref){
    <div class="leg" style="margin-top:8px"><span><i style="background:#dff3e6;border-color:#2e8b57"></i>انتهى</span><span><i style="background:#fff3c4;border-color:#e0a800"></i>قرأ جزءاً منه</span><span><i style="background:#fde4e1;border-color:#c0392b"></i>محجوز ولم يبدأ</span><span><i style="background:#fff;border-color:#dbe4e0"></i>متاح</span></div>
    ${all?'<p class="done-all">🎉 تمّت الختمة، تقبّل الله منكم</p><button class="btn gold" id="again">ابدأ ختمة جديدة لنفس المجموعة</button>':''}
    <div class="share" style="margin-top:10px"><button class="btn gold" id="wa">إرسال بالواتساب</button><button class="btn light" id="cp">نسخ الرابط</button></div>
+   ${!all&&taken>done?'<button class="btn" id="nag" style="background:#c0392b">📣 تذكير المتأخرين بالواتساب</button>':''}
    <p class="mut" style="margin:8px 0 0">${me?'اسمك: '+esc(me)+' · <a href="#" id="chg">تغيير</a>':'<a href="#" id="chg">اكتب اسمك</a>'}</p></div>
    <div class="grid">${Array.from({length:30},(_,k)=>{const i=k+1,p=P[i];const cls=p.done?'done':p.by?(p.prog>0?'part':'taken'):'';const mine=p.by&&p.by===me?' mine':'';
      return `<div class="j ${cls}${mine}" data-i="${i}"><b>الجزء ${AR(i)}</b><small>${p.done?'✓ ':p.by&&p.prog>0?['','¼','½','¾'][p.prog]+' ':''}${p.by?esc(p.by):'متاح'}</small></div>`}).join('')}</div>`;
   $('#wa').onclick=()=>{const t=`🤝 ${D.name}\nشاركونا بالختمة: احجز جزءك من هنا\n${link(id)}`;location.href='https://wa.me/?text='+encodeURIComponent(t)};
+  if($('#nag'))$('#nag').onclick=()=>{const L=[];for(let i=1;i<=30;i++){const p=P[i];if(p.by&&!p.done)L.push(`${p.prog>0?'🟡':'🔴'} الجزء ${i}: ${p.by}${p.prog>0?' (قرأ '+['','ربعه','نصفه','ثلاثة أرباعه'][p.prog]+')':' (لم يبدأ)'}`)}
+    const t=`📣 تذكير لطيف: ${D.name}\nأُنجز ${done} من 30 جزءاً، بقي القليل بإذن الله 🤍\n\n${L.join('\n')}\n\nبعد القراءة اضغطوا «تمّ» على جزئكم:\n${link(id)}`;location.href='https://wa.me/?text='+encodeURIComponent(t)};
   $('#cp').onclick=()=>{navigator.clipboard.writeText(link(id));$('#cp').textContent='✓ نُسخ'};
   $('#chg').onclick=e=>{e.preventDefault();askName(()=>render(ref))};
   if(all)$('#again').onclick=()=>ref.update({parts:emptyParts(),round:(D.round||1)+1});
