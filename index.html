@@ -63,6 +63,14 @@ select{font-family:inherit;font-size:14px;padding:6px;border-radius:8px;border:1
 .hn{font-size:18px;color:var(--gold)}
 .hrow{display:flex;gap:6px}.hrow .big{flex:1;margin:4px 0}
 body.dark .hw.h{background:#26352f}
+.wird{display:none;align-items:center;gap:8px;background:#fff6dc;border:1px solid var(--gold);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:14px}
+.wird.on{display:flex}.wird span{flex:1}
+.wird button{border:0;border-radius:18px;padding:7px 14px;background:var(--g2);color:#fff;font-weight:700}
+.hl i.w{background:none;border:2px solid #c0392b;border-radius:6px}
+.hl b{position:absolute;font-size:18px;transform:translate(40%,-55%)}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b2b25;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+body.dark .wird{background:#2b2a1a;color:var(--ink)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--g);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 .tabbar button{flex:1;background:none;border:0;color:#cfe2db;padding:7px 1px 8px;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px}
 .tabbar button b{font-size:20px;font-weight:400}
@@ -135,6 +143,7 @@ body.dark .asb q{color:#9fd6c4}
 </header>
 <main>
   <section class="view on" id="v-mushaf">
+    <div class="wird" id="wird"><span id="wTxt"></span><button id="wGo">تابع ←</button></div>
     <div class="pagewrap" id="pw"><img id="pimg" alt="صفحة المصحف"><div class="hl" id="hl"></div><button class="zbtn" id="zOpen">🔍 تكبير</button></div>
     <p class="hint">اضغط على أي آية لتسمعها أو تقرأ تفسيرها وسبب نزولها</p>
     <div class="nav"><button id="nextBtn">› التالية</button><span class="pg" id="pgLbl"></span><button id="prevBtn">السابقة ‹</button></div>
@@ -207,7 +216,7 @@ body.dark .asb q{color:#9fd6c4}
   <div class="q" id="sText" style="font-size:21px"></div>
   <div class="acts">
     <button id="sPlay">▶ استماع</button><button id="sTaf">📖 التفسير</button><button id="sAsb">💡 سبب النزول</button>
-    <button id="sShare">🖼 مشاركة</button><button id="sRep">🔁 كرّر الآية</button><button id="sX">✕ إغلاق</button>
+    <button id="sShare">🖼 مشاركة</button><button id="sRep">🔁 كرّر الآية</button><button id="sWird">🔖 وصلت هنا</button>
   </div>
   <div id="sBody"></div>
 </div></div>
@@ -222,6 +231,7 @@ body.dark .asb q{color:#9fd6c4}
   <div class="row"><button id="shGo">📤 مشاركة</button><button class="o" id="shDl">⬇ تنزيل</button><button class="o" id="shX">إغلاق</button></div>
 </div></div>
 <div class="zv" id="zv"><img id="zImg" alt="صفحة مكبّرة"><div class="zb"><button id="zIn">＋</button><button id="zOut">－</button><button id="zPrev">‹</button><button id="zNext">›</button><button id="zX">✕</button></div></div>
+<div class="toast" id="toast"></div>
 <audio id="au" preload="none"></audio><audio id="hAu" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s);
@@ -269,7 +279,9 @@ async function go(p){
   sel=-1;memo.hide=0;$('#mHide').value='0';fillMemo();drawHL();renderView();updMark();
 }
 function drawHL(){let h='';const add=(i,c)=>{if(i>=0&&cur[i])cur[i].r.forEach(r=>h+=`<i class="${c}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></i>`)};
- add(playIdx,'p');add(sel,'');$('#hl').innerHTML=h}
+ add(playIdx,'p');add(sel,'');
+ const w=wird();if(w&&w.p===page&&w.a){const i=cur.findIndex(a=>a.s===w.s&&a.a===w.a);if(i>=0){add(i,'w');const r=cur[i].r[0];h+=`<b style="left:${r[0]+r[2]-3}%;top:${r[1]}%">🔖</b>`}}
+ $('#hl').innerHTML=h}
 function hit(px,py){for(let i=0;i<cur.length;i++)for(const r of cur[i].r)if(px>=r[0]&&px<=r[0]+r[2]&&py>=r[1]&&py<=r[1]+r[3])return i;return -1}
 $('#pimg').addEventListener('click',e=>{if(drag)return;const b=$('#pimg').getBoundingClientRect();const i=hit((e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100);if(i>=0)openSheet(i)});
 
@@ -282,7 +294,8 @@ async function openSheet(i){sel=i;drawHL();const a=cur[i];sMode='';
  $('#sheet').classList.add('on');
  const L=await asbabFor(a);$('#sAsb').disabled=!L.length;$('#sAsb').textContent=L.length?'💡 سبب النزول':'💡 لا سبب نزول'}
 function closeSheet(){$('#sheet').classList.remove('on');sel=-1;drawHL()}
-$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};$('#sX').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('#sWird').onclick=()=>{const a=cur[sel];setWird({p:page,s:a.s,a:a.a});closeSheet()};
 function sToggle(btn,mode,html){const on=sMode!==mode;sMode=on?mode:'';document.querySelectorAll('.acts button').forEach(b=>b.classList.remove('on'));if(on)btn.classList.add('on');$('#sBody').innerHTML=on?html:''}
 $('#sTaf').onclick=()=>sToggle($('#sTaf'),'taf',`<div class="taf">${cur[sel].f}</div>`);
 $('#sAsb').onclick=async()=>sToggle($('#sAsb'),'asb',asbHtml(await asbabFor(cur[sel])));
@@ -337,8 +350,14 @@ function endSwipe(e){if(x0==null)return;const dx=(e.changedTouches?.[0]?.clientX
 pw.addEventListener('touchend',endSwipe);pw.addEventListener('touchcancel',endSwipe);
 // ===== العلامات والفهرس =====
 function marks(){return JSON.parse(localStorage.getItem('mushaf_marks')||'[]')}
-function updMark(){$('#markBtn').style.background=marks().includes(page)?'var(--gold)':''}
-$('#markBtn').onclick=()=>{let m=marks();m=m.includes(page)?m.filter(x=>x!==page):[...m,page];localStorage.setItem('mushaf_marks',JSON.stringify(m));updMark()};
+function wird(){try{return JSON.parse(localStorage.getItem('mushaf_wird')||'null')}catch(e){return null}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function setWird(w){w.d=new Date().toLocaleDateString('en-CA');localStorage.setItem('mushaf_wird',JSON.stringify(w));updMark();drawHL();
+ toast('🔖 حُفظت العلامة: '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a:'صفحة '+w.p))}
+function updMark(){const w=wird();$('#markBtn').style.background=w&&w.p===page?'var(--gold)':'';
+ const b=$('#wird');if(w&&w.p!==page){$('#wTxt').textContent='🔖 وصلت إلى '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a+' · ':'')+'صفحة '+w.p;b.classList.add('on')}else b.classList.remove('on')}
+$('#wGo').onclick=()=>{const w=wird();if(w)go(w.p)};
+$('#markBtn').onclick=()=>{const w=wird();if(w&&w.p===page&&!w.a){localStorage.removeItem('mushaf_wird');updMark();drawHL();toast('أُزيلت العلامة');return}setWird({p:page})};
 const dr=$('#drawer');$('#menuBtn').onclick=()=>{dr.classList.add('on');showSec('sur')};
 dr.onclick=e=>{if(e.target===dr)dr.classList.remove('on')};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>showSec(b.dataset.s));
@@ -347,8 +366,8 @@ async function showSec(s){
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
   const el=$('#sec');
   if(s==='sur'){
-    const m=marks();
-    el.innerHTML=(m.length?'<h3>علاماتي</h3><div class="list">'+m.sort((a,b)=>a-b).map(p=>`<button onclick="jump(${p})"><span>صفحة ${AR(p)}</span><small>🔖</small></button>`).join('')+'</div>':'')+
+    const m=marks(),w=wird();
+    el.innerHTML=(w?`<h3>علامتي</h3><div class="list"><button onclick="jump(${w.p})"><span>🔖 ${w.a?'سورة '+surahName(w.s)+' آية '+w.a:'صفحة '+w.p}</span><small>صفحة ${w.p}</small></button></div>`:'')+(m.length?'<h3>علامات قديمة</h3><div class="list">'+m.sort((a,b)=>a-b).map(p=>`<button onclick="jump(${p})"><span>صفحة ${AR(p)}</span><small>🔖</small></button>`).join('')+'</div>':'')+
     '<h3>فهرس السور</h3><input placeholder="اذهب إلى صفحة رقم…" inputmode="numeric" onkeydown="if(event.key===\'Enter\')jump(+this.value)"><div class="list">'+
     IDX.surahs.map(x=>`<button onclick="jump(${x.page})"><span>${AR(x.n)}. سورة ${x.name}</span><small>${x.type==='Meccan'?'مكية':'مدنية'} · ${AR(x.ayahs)} آية · ص${AR(x.page)}</small></button>`).join('')+'</div>';
   }else if(s==='juz'){
