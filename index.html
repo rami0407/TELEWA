@@ -367,14 +367,15 @@ function endSwipe(e){if(x0==null)return;const dx=(e.changedTouches?.[0]?.clientX
 pw.addEventListener('touchend',endSwipe);pw.addEventListener('touchcancel',endSwipe);
 // ===== العلامات والفهرس =====
 function marks(){return JSON.parse(localStorage.getItem('mushaf_marks')||'[]')}
+let wUsed=false;
 function wird(){try{return JSON.parse(localStorage.getItem('mushaf_wird')||'null')}catch(e){return null}}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-function setWird(w){w.d=new Date().toLocaleDateString('en-CA');localStorage.setItem('mushaf_wird',JSON.stringify(w));updMark();drawHL();
+function setWird(w){wUsed=true;w.d=new Date().toLocaleDateString('en-CA');localStorage.setItem('mushaf_wird',JSON.stringify(w));updMark();drawHL();
  toast('🔖 حُفظت العلامة: '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a:'صفحة '+w.p))}
 function updMark(){const w=wird();$('#markBtn').style.background=w&&w.p===page?'var(--gold)':'';
- const b=$('#wird');if(w&&w.p!==page){$('#wTxt').textContent='🔖 وصلت إلى '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a+' · ':'')+'صفحة '+w.p;b.classList.add('on')}else b.classList.remove('on');
- $('#wFab').classList.toggle('on',!!(w&&(w.p!==page||view!=='mushaf')))}
-$('#wGo').onclick=$('#wFab').onclick=()=>{const w=wird();if(w){if(view!=='mushaf')show('mushaf');go(w.p);toast('🔖 رجعت إلى علامتك')}};
+ const b=$('#wird');if(!wUsed&&w&&w.p!==page){$('#wTxt').textContent='🔖 وصلت إلى '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a+' · ':'')+'صفحة '+w.p;b.classList.add('on')}else b.classList.remove('on');
+ $('#wFab').classList.toggle('on',!wUsed&&!!(w&&(w.p!==page||view!=='mushaf')))}
+$('#wGo').onclick=$('#wFab').onclick=()=>{const w=wird();if(w){wUsed=true;if(view!=='mushaf')show('mushaf');go(w.p);toast('🔖 رجعت إلى علامتك')}};
 $('#markBtn').onclick=()=>{const w=wird();if(w&&w.p===page&&!w.a){localStorage.removeItem('mushaf_wird');updMark();drawHL();toast('أُزيلت العلامة');return}setWird({p:page})};
 const dr=$('#drawer');$('#menuBtn').onclick=()=>{dr.classList.add('on');showSec('sur')};
 dr.onclick=e=>{if(e.target===dr)dr.classList.remove('on')};
