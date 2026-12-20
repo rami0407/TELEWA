@@ -61,15 +61,44 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
 .memo select{font-family:inherit;font-size:14px;padding:6px;border-radius:8px;border:1px solid #cbd6d1;min-width:120px}
 .memo .go{width:100%;margin-top:8px;background:var(--g2);color:#fff;border:0;border-radius:10px;padding:11px;font-size:15px;font-weight:700}
 .badge{background:var(--gold);color:#1b1b1b;border-radius:12px;padding:2px 8px;font-size:12px;font-weight:700}
+.daily{background:linear-gradient(135deg,#0f3b33,#16564a);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;position:relative;box-shadow:0 2px 14px rgba(0,0,0,.12);border:1px solid var(--gold)}
+.daily .lb{font-size:13px;color:var(--gold);font-weight:700}
+.daily .q{font-family:'Amiri Quran',serif;font-size:22px;line-height:2;margin:6px 0}
+.daily .rf{font-size:12px;color:#d9e8e2}
+.daily .x{position:absolute;top:8px;left:10px;background:none;border:0;color:#d9e8e2;font-size:18px}
+.daily .bt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.daily .bt button{border:0;border-radius:20px;padding:6px 12px;font-size:13px;background:var(--gold);color:#1b1b1b;font-weight:600}
+.daily .bt button.o{background:rgba(255,255,255,.15);color:#fff}
+.share{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
+.share.on{display:flex}
+.share .box{background:var(--cream);border-radius:16px;padding:12px;max-width:440px;width:100%;max-height:96vh;overflow:auto;text-align:center}
+.share img{width:100%;border-radius:10px;display:block;margin-bottom:10px}
+.share label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;margin:6px 0}
+.share .row{display:flex;gap:6px}
+.share .row button{flex:1;border:0;border-radius:10px;padding:11px;font-size:15px;font-weight:700;background:var(--g2);color:#fff}
+.share .row button.o{background:#e8f1ee;color:var(--g)}
+body.dark{--cream:#0e1513;--ink:#e6ece9;--mut:#9fb0a9;background:#0e1513}
+body.dark .pagewrap{background:#141c1a}
+body.dark .pagewrap img{filter:invert(.9) hue-rotate(180deg) brightness(1.05);background:#141c1a}
+body.dark .ay,body.dark .memo,body.dark .list button,body.dark .tabs button:not(.on),body.dark .seg button:not(.on){background:#17211e;color:var(--ink)}
+body.dark .ay .q{color:#f1efe6}
+body.dark .ay.playing{background:#2b2a1a}
+body.dark .taf{background:#1d2a26;color:#d6e0dc}
+body.dark .chip{background:#22322d;color:#bfe0d4}
+body.dark .nav .pg,body.dark .panel h3,body.dark .memo h4{color:#bfe0d4}
+body.dark .panel input,body.dark .memo select{background:#17211e;color:var(--ink);border-color:#2c3b36}
+body.dark .share .row button.o{background:#22322d;color:#bfe0d4}
 </style>
 </head>
 <body>
 <header>
   <button class="ib" id="menuBtn" aria-label="الفهرس">☰</button>
   <div class="t"><b id="hSurah">المصحف الشريف</b><span id="hSub">إعداد رامي عمر</span></div>
+  <button class="ib" id="darkBtn" aria-label="الوضع الليلي">🌙</button>
   <button class="ib" id="markBtn" aria-label="علامة">🔖</button>
 </header>
 <main>
+  <div class="daily" id="daily" style="display:none"></div>
   <div class="pagewrap" id="pw"><img id="pimg" alt="صفحة المصحف"></div>
   <div class="nav">
     <button id="nextBtn">› التالية</button>
@@ -109,6 +138,11 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
   <div class="seg"><button data-s="sur" class="on">السور</button><button data-s="juz">الأجزاء</button><button data-s="find">بحث</button></div>
   <div id="sec"></div>
 </div></div>
+<div class="share" id="share"><div class="box">
+  <img id="shImg" alt="صورة الآية">
+  <label><input type="checkbox" id="shTaf" checked> إضافة التفسير الميسر</label>
+  <div class="row"><button id="shGo">📤 مشاركة</button><button class="o" id="shDl">⬇ تنزيل</button><button class="o" id="shX">إغلاق</button></div>
+</div></div>
 <audio id="au" preload="none"></audio>
 <script>
 const $=s=>document.querySelector(s);
@@ -135,7 +169,8 @@ function renderAy(){
    <div class="q">${words(a.t,i)} ﴿${AR(a.a)}﴾</div>
    <div class="meta"><small>${surahName(a.s)} · آية ${AR(a.a)}</small>
    <button class="chip" onclick="playOne(${i})">▶ استماع</button>
-   <button class="chip" onclick="this.closest('.ay').classList.toggle('open')">📖 التفسير</button></div>
+   <button class="chip" onclick="this.closest('.ay').classList.toggle('open')">📖 التفسير</button>
+   <button class="chip" onclick="openShare(cur[${i}])">🖼 مشاركة</button></div>
    <div class="taf">${a.f}</div></div>`).join('');
 }
 const au=$('#au');
@@ -199,7 +234,56 @@ async function showSec(s){
   }
 }
 window.addEventListener('hashchange',()=>{const p=+location.hash.slice(1);if(p&&p!==page)go(p)});
-loadIndex().then(()=>{const h=+location.hash.slice(1);go(h||page)});
+
+// ===== الوضع الليلي =====
+function setDark(on){document.body.classList.toggle('dark',on);$('#darkBtn').textContent=on?'☀️':'🌙';localStorage.setItem('mushaf_dark',on?'1':'0');document.querySelector('meta[name=theme-color]').content=on?'#0b1f1b':'#0f3b33'}
+setDark(localStorage.getItem('mushaf_dark')==='1');
+$('#darkBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
+
+// ===== مشاركة آية كصورة =====
+let SH=null,SHBLOB=null;
+function wrap(ctx,text,maxW){const ws=text.split(/\s+/);const L=[];let l='';for(const w of ws){const t=l?l+' '+w:w;if(ctx.measureText(t).width>maxW&&l){L.push(l);l=w}else l=t}if(l)L.push(l);return L}
+async function drawAyah(a,withTaf){
+  await Promise.all([document.fonts.load('60px "Amiri Quran"'),document.fonts.load('700 34px Cairo'),document.fonts.load('30px Cairo')]).catch(()=>{});
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0f3b33');g.addColorStop(1,'#0a2a24');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='#c9a24a';x.lineWidth=6;x.strokeRect(36,36,W-72,H-72);x.lineWidth=2;x.strokeRect(54,54,W-108,H-108);
+  x.fillStyle='#c9a24a';[[54,54],[W-54,54],[54,H-54],[W-54,H-54]].forEach(([px,py])=>{x.save();x.translate(px,py);x.rotate(Math.PI/4);x.fillRect(-14,-14,28,28);x.restore()});
+  x.textAlign='center';x.fillStyle='#c9a24a';x.font='700 38px Cairo';x.fillText('سورة '+surahName(a.s)+' · الآية '+AR(a.a),W/2,140);
+  const text=a.t.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s+/,'');
+  const taf=withTaf?a.f:'';const tafTop=withTaf?0.38:0;
+  const areaTop=190,areaBot=H-140-(withTaf?H*0.30:0),maxW=W-200;
+  let fs=72,L,lh;for(;fs>=30;fs-=2){x.font=fs+'px "Amiri Quran"';L=wrap(x,'﴿ '+text+' ﴾',maxW);lh=fs*1.95;if(L.length*lh<=areaBot-areaTop)break}
+  x.fillStyle='#ffffff';let y=areaTop+((areaBot-areaTop)-L.length*lh)/2+lh*0.72;
+  for(const l of L){x.fillText(l,W/2,y);y+=lh}
+  if(withTaf){let ty=areaBot+20;x.strokeStyle='#c9a24a';x.lineWidth=2;x.beginPath();x.moveTo(W/2-160,ty);x.lineTo(W/2+160,ty);x.stroke();
+    x.fillStyle='#c9a24a';x.font='700 28px Cairo';x.fillText('التفسير الميسر',W/2,ty+46);
+    x.fillStyle='#e8efe9';x.font='29px Cairo';let TL=wrap(x,taf,W-220);const mx=Math.floor((H-150-(ty+70))/46);if(TL.length>mx){TL=TL.slice(0,mx);TL[mx-1]=TL[mx-1].split(' ').slice(0,-2).join(' ')+' …'}
+    let yy=ty+100;for(const l of TL){x.fillText(l,W/2,yy);yy+=46}}
+  x.fillStyle='#d9e8e2';x.font='26px Cairo';x.fillText('المصحف الشريف · إعداد رامي عمر',W/2,H-100);
+  x.fillStyle='#c9a24a';x.font='22px Cairo';x.direction='ltr';x.fillText('rami0407.github.io/TELEWA',W/2,H-68);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+async function renderShare(){$('#shImg').style.opacity=.4;SHBLOB=await drawAyah(SH,$('#shTaf').checked);$('#shImg').src=URL.createObjectURL(SHBLOB);$('#shImg').style.opacity=1}
+function openShare(a){SH=a;$('#share').classList.add('on');renderShare()}
+$('#shTaf').onchange=renderShare;
+$('#shX').onclick=()=>$('#share').classList.remove('on');
+$('#share').onclick=e=>{if(e.target.id==='share')$('#share').classList.remove('on')};
+const fname=()=>'آية-'+surahName(SH.s)+'-'+SH.a+'.png';
+$('#shDl').onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(SHBLOB);l.download=fname();l.click()};
+$('#shGo').onclick=async()=>{const f=new File([SHBLOB],fname(),{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'سورة '+surahName(SH.s)+' · الآية '+SH.a})}catch(e){}}else $('#shDl').onclick()};
+
+// ===== آية اليوم =====
+async function daily(){
+  const today=new Date().toLocaleDateString('en-CA');if(localStorage.getItem('mushaf_daily_hide')===today)return;
+  try{const D=await (await fetch('data/daily.json')).json();const n=Math.floor(Date.UTC(...today.split('-').map((v,i)=>i==1?v-1:+v))/864e5)%D.length;const [s,a,p]=D[n];
+   const P=await (await fetch('data/pages/'+p+'.json')).json();const A=P.find(o=>o.s===s&&o.a===a);if(!A)return;window.DAILY=A;
+   const el=$('#daily');el.innerHTML=`<button class="x" aria-label="إخفاء">✕</button><div class="lb">✨ آية اليوم</div><div class="q">${A.t} ﴿${AR(A.a)}﴾</div><div class="rf">سورة ${surahName(s)} · الآية ${AR(a)} · صفحة ${AR(p)}</div>
+   <div class="bt"><button onclick="openShare(DAILY)">🖼 شاركها</button><button class="o" onclick="go(${p})">📖 افتح الصفحة</button><button class="o" onclick="this.closest('.daily').querySelector('.tf').hidden^=1">التفسير</button></div><div class="tf rf" hidden style="margin-top:8px;font-size:14px;line-height:1.9">${A.f}</div>`;
+   el.querySelector('.x').onclick=()=>{localStorage.setItem('mushaf_daily_hide',today);el.style.display='none'};el.style.display='block'}catch(e){}
+}
+loadIndex().then(()=>{const h=+location.hash.slice(1);go(h||page);daily()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
