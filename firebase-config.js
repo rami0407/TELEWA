@@ -1,0 +1,1 @@
+const FIREBASE_CONFIG={apiKey:"AIzaSyBEyDl_CEFPdwEYUM8IFb7tYwGKbRQ_IyU",authDomain:"rami-6245b.firebaseapp.com",projectId:"rami-6245b",storageBucket:"rami-6245b.firebasestorage.app",messagingSenderId:"433875788842",appId:"1:433875788842:web:2a29f8701c94b8bda78f53"};
