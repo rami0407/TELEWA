@@ -68,6 +68,8 @@ body.dark .hw.h{background:#26352f}
 .wird button{border:0;border-radius:18px;padding:7px 14px;background:var(--g2);color:#fff;font-weight:700}
 .hl i.w{background:none;border:2px solid #c0392b;border-radius:6px}
 .hl b{position:absolute;font-size:18px;transform:translate(40%,-55%)}
+.wfab{position:fixed;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:40;display:none;border:0;border-radius:24px;padding:11px 16px;background:#c0392b;color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.wfab.on{display:block}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b2b25;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 body.dark .wird{background:#2b2a1a;color:var(--ink)}
@@ -231,6 +233,7 @@ body.dark .asb q{color:#9fd6c4}
   <div class="row"><button id="shGo">📤 مشاركة</button><button class="o" id="shDl">⬇ تنزيل</button><button class="o" id="shX">إغلاق</button></div>
 </div></div>
 <div class="zv" id="zv"><img id="zImg" alt="صفحة مكبّرة"><div class="zb"><button id="zIn">＋</button><button id="zOut">－</button><button id="zPrev">‹</button><button id="zNext">›</button><button id="zX">✕</button></div></div>
+<button class="wfab" id="wFab">🔖 ارجع إلى العلامة</button>
 <div class="toast" id="toast"></div>
 <audio id="au" preload="none"></audio><audio id="hAu" preload="auto"></audio>
 <script>
@@ -248,7 +251,7 @@ function asbHtml(list){return list.map(e=>`<div class="taf asb">${e.t}</div>`).j
 // ===== التبويبات =====
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- renderView();window.scrollTo({top:0})}
+ renderView();updMark();window.scrollTo({top:0})}
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function renderView(){const where='صفحة '+AR(page)+' · سورة '+(cur[0]?surahName(cur[0].s):'');
  if(view==='listen'){$('#lSub').textContent=where;renderListen()}
@@ -355,8 +358,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 function setWird(w){w.d=new Date().toLocaleDateString('en-CA');localStorage.setItem('mushaf_wird',JSON.stringify(w));updMark();drawHL();
  toast('🔖 حُفظت العلامة: '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a:'صفحة '+w.p))}
 function updMark(){const w=wird();$('#markBtn').style.background=w&&w.p===page?'var(--gold)':'';
- const b=$('#wird');if(w&&w.p!==page){$('#wTxt').textContent='🔖 وصلت إلى '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a+' · ':'')+'صفحة '+w.p;b.classList.add('on')}else b.classList.remove('on')}
-$('#wGo').onclick=()=>{const w=wird();if(w)go(w.p)};
+ const b=$('#wird');if(w&&w.p!==page){$('#wTxt').textContent='🔖 وصلت إلى '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a+' · ':'')+'صفحة '+w.p;b.classList.add('on')}else b.classList.remove('on');
+ $('#wFab').classList.toggle('on',!!(w&&(w.p!==page||view!=='mushaf')))}
+$('#wGo').onclick=$('#wFab').onclick=()=>{const w=wird();if(w){if(view!=='mushaf')show('mushaf');go(w.p);toast('🔖 رجعت إلى علامتك')}};
 $('#markBtn').onclick=()=>{const w=wird();if(w&&w.p===page&&!w.a){localStorage.removeItem('mushaf_wird');updMark();drawHL();toast('أُزيلت العلامة');return}setWird({p:page})};
 const dr=$('#drawer');$('#menuBtn').onclick=()=>{dr.classList.add('on');showSec('sur')};
 dr.onclick=e=>{if(e.target===dr)dr.classList.remove('on')};
