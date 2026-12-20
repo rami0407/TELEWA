@@ -69,6 +69,12 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
 .daily .bt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .daily .bt button{border:0;border-radius:20px;padding:6px 12px;font-size:13px;background:var(--gold);color:#1b1b1b;font-weight:600}
 .daily .bt button.o{background:rgba(255,255,255,.15);color:#fff}
+.zv{position:fixed;inset:0;background:#000;z-index:40;display:none;overflow:hidden;touch-action:none}
+.zv.on{display:block}
+.zv img{position:absolute;top:0;left:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;background:#fff}
+.zv .zb{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+.zv .zb button{background:rgba(255,255,255,.9);border:0;border-radius:22px;min-width:48px;height:44px;font-size:20px;font-weight:700;color:#0f3b33}
+.pagewrap .zhint{position:absolute;top:8px;left:8px;background:rgba(15,59,51,.85);color:#fff;border:0;border-radius:18px;padding:6px 12px;font-size:13px}
 .share{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
 .share.on{display:flex}
 .share .box{background:var(--cream);border-radius:16px;padding:12px;max-width:440px;width:100%;max-height:96vh;overflow:auto;text-align:center}
@@ -99,7 +105,7 @@ body.dark .share .row button.o{background:#22322d;color:#bfe0d4}
 </header>
 <main>
   <div class="daily" id="daily" style="display:none"></div>
-  <div class="pagewrap" id="pw"><img id="pimg" alt="صفحة المصحف"></div>
+  <div class="pagewrap" id="pw"><img id="pimg" alt="صفحة المصحف"><button class="zhint" id="zOpen">🔍 تكبير</button></div>
   <div class="nav">
     <button id="nextBtn">› التالية</button>
     <span class="pg" id="pgLbl"></span>
@@ -143,6 +149,7 @@ body.dark .share .row button.o{background:#22322d;color:#bfe0d4}
   <label><input type="checkbox" id="shTaf" checked> إضافة التفسير الميسر</label>
   <div class="row"><button id="shGo">📤 مشاركة</button><button class="o" id="shDl">⬇ تنزيل</button><button class="o" id="shX">إغلاق</button></div>
 </div></div>
+<div class="zv" id="zv"><img id="zImg" alt="صفحة مكبّرة"><div class="zb"><button id="zIn">＋</button><button id="zOut">－</button><button id="zPrev">‹</button><button id="zNext">›</button><button id="zX">✕</button></div></div>
 <audio id="au" preload="none"></audio>
 <script>
 const $=s=>document.querySelector(s);
@@ -236,6 +243,30 @@ async function showSec(s){
 }
 window.addEventListener('hashchange',()=>{const p=+location.hash.slice(1);if(p&&p!==page)go(p)});
 
+
+// ===== تكبير الصفحة =====
+const zv=$('#zv'),zi=$('#zImg');let Z={s:1,x:0,y:0,b:1};
+function zApply(){zi.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`}
+function zClamp(){const W=innerWidth,H=innerHeight,w=zi.naturalWidth*Z.s,h=zi.naturalHeight*Z.s;
+ Z.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,Z.x));Z.y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,Z.y))}
+function zFit(){Z.b=Math.min(innerWidth/zi.naturalWidth,innerHeight/zi.naturalHeight);Z.s=Z.b;zClamp();zApply()}
+function zTo(ns,cx,cy){ns=Math.max(Z.b,Math.min(Z.b*6,ns));Z.x=cx-(cx-Z.x)*ns/Z.s;Z.y=cy-(cy-Z.y)*ns/Z.s;Z.s=ns;zClamp();zApply()}
+function zLoad(){zi.onload=zFit;zi.src=$('#pimg').src;if(zi.complete&&zi.naturalWidth)zFit()}
+function zOpen(){zv.classList.add('on');zLoad()}
+$('#zOpen').onclick=e=>{e.stopPropagation();zOpen()};$('#pimg').onclick=zOpen;
+$('#zX').onclick=()=>zv.classList.remove('on');
+$('#zIn').onclick=()=>zTo(Z.s*1.5,innerWidth/2,innerHeight/2);$('#zOut').onclick=()=>zTo(Z.s/1.5,innerWidth/2,innerHeight/2);
+$('#zNext').onclick=()=>go(page+1).then(zLoad);$('#zPrev').onclick=()=>go(page-1).then(zLoad);
+let zt=null,lastTap=0;
+zv.addEventListener('touchstart',e=>{if(e.target.closest('.zb'))return;const t=e.touches;
+ if(t.length===2){zt={d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),s:Z.s}}
+ else{zt={px:t[0].clientX,py:t[0].clientY,x0:t[0].clientX};const n=Date.now();if(n-lastTap<300){zTo(Z.s>Z.b*1.2?Z.b:Z.b*2.5,t[0].clientX,t[0].clientY);zt=null}lastTap=n}},{passive:true});
+zv.addEventListener('touchmove',e=>{if(!zt)return;const t=e.touches;
+ if(t.length===2&&zt.d){const d=Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);zTo(zt.s*d/zt.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)}
+ else if(t.length===1&&zt.px!=null){Z.x+=t[0].clientX-zt.px;Z.y+=t[0].clientY-zt.py;zt.px=t[0].clientX;zt.py=t[0].clientY;zClamp();zApply()}},{passive:true});
+zv.addEventListener('touchend',e=>{if(zt&&zt.x0!=null&&e.touches.length===0&&Z.s<=Z.b*1.02){const dx=e.changedTouches[0].clientX-zt.x0;if(Math.abs(dx)>60)go(page+(dx>0?1:-1)).then(zLoad)}if(e.touches.length===0)zt=null},{passive:true});
+zv.addEventListener('wheel',e=>{e.preventDefault();zTo(Z.s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+addEventListener('resize',()=>{if(zv.classList.contains('on'))zFit()});
 // ===== الوضع الليلي =====
 function setDark(on){document.body.classList.toggle('dark',on);$('#darkBtn').textContent=on?'☀️':'🌙';localStorage.setItem('mushaf_dark',on?'1':'0');document.querySelector('meta[name=theme-color]').content=on?'#0b1f1b':'#0f3b33'}
 setDark(localStorage.getItem('mushaf_dark')==='1');
