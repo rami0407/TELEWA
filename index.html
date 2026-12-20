@@ -163,6 +163,9 @@ body.dark .asb q{color:#9fd6c4}
       <option value="Minshawy_Teacher_128kbps">المنشاوي المعلّم (مع ترديد الأطفال)</option>
     </select></label>
     <button class="big" id="playBtn">▶ استمع للصفحة كاملة</button>
+    <div class="memo" style="padding:10px 12px"><label style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px">السورة<select id="lS"></select></label>
+    <div class="hrow" style="margin:0"><button class="big" id="surBtn">▶ استمع للسورة كاملة</button><button class="big o" id="qBtn">📖 القرآن كاملاً</button></div>
+    <p class="sub" style="margin:6px 0 0">«القرآن كاملاً» يبدأ من الفاتحة ويكمل للناس، والصفحات تقلب لحالها.</p></div>
     <button class="big o" id="memoBtn">🧠 وضع الحفظ والتكرار</button>
     <div class="memo" id="memo" hidden>
       <h4>🧠 وضع الحفظ</h4>
@@ -257,7 +260,7 @@ function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classLis
  renderView();updMark();window.scrollTo({top:0})}
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function renderView(){const where='صفحة '+AR(page)+' · سورة '+(cur[0]?surahName(cur[0].s):'');
- if(view==='listen'){$('#lSub').textContent=where;renderListen()}
+ if(view==='listen'){$('#lSub').textContent=where;if(!$('#lS').options.length)$('#lS').innerHTML=IDX.surahs.map(x=>`<option value="${x.n}">${x.n}. ${x.name}</option>`).join('');if(cur[0]&&!scope)$('#lS').value=(cur.find(a=>!a.p)||cur[0]).s;renderListen()}
  else if(view==='tafsir'){$('#tSub').textContent=where;$('#tList').innerHTML=cur.map((a,i)=>`<div class="ay"><div class="q">${a.t} ﴿${AR(a.a)}﴾</div><div class="taf">${a.f}</div><div class="meta"><small>${surahName(a.s)} · آية ${AR(a.a)}</small><button class="chip" onclick="openShare(cur[${i}])">🖼 مشاركة</button></div></div>`).join('')}
  else if(view==='asbab')renderAsbab();
  else if(view==='daily')daily();
@@ -315,24 +318,31 @@ let REC=localStorage.getItem('mushaf_rec')||'Alafasy_128kbps';
 const memo={on:false,from:0,to:0,rep:3,range:1,c:0,rc:0,hide:0};
 function src(a){return 'https://everyayah.com/data/'+REC+'/'+pad(a.s)+pad(a.a)+'.mp3'}
 function hl(){document.querySelectorAll('#lList .ay').forEach((e,i)=>e.classList.toggle('playing',i===playIdx));drawHL()}
+let scope=null;
 function playAt(i){if(typeof HZ!=='undefined'&&HZ.run)hStop();
+  if(scope&&scope.t==='s'&&cur[i]&&cur[i].s>scope.s){stop();toast('✓ انتهت سورة '+surahName(scope.s));return}
   if(i>=cur.length){if(memo.on){stop();return}
     if(playing&&page<604){const cont=cur[cur.length-1]?.c;go(page+1).then(()=>{playing=true;playAt(cont&&cur[0]?.p?1:0);setBtn()})}else stop();return}
   playIdx=i;au.src=src(cur[i]);au.playbackRate=+($('#mSpeed').value||1);au.play().catch(()=>{});hl();
   $('#mini').classList.add('on');
-  $('#plLbl').innerHTML='🎧 '+surahName(cur[i].s)+' '+AR(cur[i].a)+(memo.on?` <span class="badge">${AR(memo.c+1)}/${AR(memo.rep)}</span>`:'');
+  $('#plLbl').innerHTML=(scope?(scope.t==='q'?'📖 ':'🔁 '):'')+'🎧 '+surahName(cur[i].s)+' '+AR(cur[i].a)+(memo.on?` <span class="badge">${AR(memo.c+1)}/${AR(memo.rep)}</span>`:'');
   if(view==='listen')document.getElementById('la'+i)?.scrollIntoView({behavior:'smooth',block:'center'})}
 function playOne(i){single=true;playing=false;memo.on=false;playAt(i);setBtn()}
 au.onended=()=>{if(single){stop();return}if(!playing)return;
  if(memo.on){memo.c++;if(memo.c<memo.rep){playAt(playIdx);return}memo.c=0;
   if(playIdx<memo.to){playAt(playIdx+1);return}memo.rc++;if(memo.rc<memo.range){playAt(memo.from);return}stop();return}
  playAt(playIdx+1)};
-function stop(){memo.on=false;au.pause();playing=false;single=false;playIdx=-1;hl();$('#plLbl').textContent='';$('#mini').classList.remove('on');setBtn()}
+function stop(){scope=null;memo.on=false;au.pause();playing=false;single=false;playIdx=-1;hl();$('#plLbl').textContent='';$('#mini').classList.remove('on');setBtn()}
 function setBtn(){$('#playBtn').textContent=playing?'⏸ إيقاف مؤقت':'▶ استمع للصفحة كاملة';$('#pauseBtn').textContent=au.paused?'▶':'⏸'}
 au.onplay=au.onpause=setBtn;
-$('#playBtn').onclick=()=>{if(playing){au.pause();playing=false}else{single=false;memo.on=false;playing=true;if(playIdx<0)playAt(0);else au.play()}setBtn()};
+$('#playBtn').onclick=()=>{if(playing){au.pause();playing=false}else{scope=null;single=false;memo.on=false;playing=true;if(playIdx<0)playAt(0);else au.play()}setBtn()};
 $('#pauseBtn').onclick=()=>{if(au.paused){au.play();if(!single)playing=true}else{au.pause();playing=false}setBtn()};
 $('#stopBtn').onclick=stop;
+async function playFrom(p,s,sc){stop();await go(p);let i=s?cur.findIndex(a=>a.s===s&&a.a===1):0;if(i<0)i=0;scope=sc;single=false;memo.on=false;playing=true;playAt(i);setBtn();
+ toast(sc.t==='q'?'📖 بدأت تلاوة القرآن كاملاً':'🎧 سورة '+surahName(s)+' كاملة')}
+$('#surBtn').onclick=()=>{const s=+$('#lS').value;playFrom(IDX.surahs[s-1].page,s,{t:'s',s})};
+$('#qBtn').onclick=()=>playFrom(1,1,{t:'q'});
+
 function words(t,i){return t.split(' ').map((w,k)=>{const r=((i+1)*7919+(k+1)*104729)%100;const m=memo.hide>0&&r<memo.hide&&(i>=memo.from&&i<=memo.to);return `<span class="w${m?' m':''}" onclick="this.classList.remove('m')">${w}</span>`}).join(' ')}
 function renderListen(){$('#lList').innerHTML=cur.map((a,i)=>`<div class="ay${i===playIdx?' playing':''}" id="la${i}"><div class="q">${words(a.t,i)} ﴿${AR(a.a)}﴾</div><div class="meta"><small>${surahName(a.s)} · آية ${AR(a.a)}</small><button class="chip" onclick="playOne(${i})">▶ استماع</button></div></div>`).join('')}
 function fillMemo(){const o=cur.map((a,i)=>`<option value="${i}">${surahName(a.s)} ${AR(a.a)}</option>`).join('');$('#mFrom').innerHTML=o;$('#mTo').innerHTML=o;$('#mTo').value=cur.length-1}
