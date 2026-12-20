@@ -53,6 +53,14 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
 .seg{display:flex;gap:6px;margin-bottom:10px}
 .seg button{flex:1;border:1px solid var(--g2);background:#fff;color:var(--g2);border-radius:10px;padding:8px;font-weight:600}
 .seg button.on{background:var(--g2);color:#fff}
+.w.m{color:transparent;background:#dfe8e4;border-radius:6px;cursor:pointer}
+.memo{display:none;background:#fff;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0}
+.memo.on{display:block}
+.memo h4{margin:0 0 8px;color:var(--g)}
+.memo label{display:flex;justify-content:space-between;align-items:center;margin:7px 0;font-size:14px;gap:8px}
+.memo select{font-family:inherit;font-size:14px;padding:6px;border-radius:8px;border:1px solid #cbd6d1;min-width:120px}
+.memo .go{width:100%;margin-top:8px;background:var(--g2);color:#fff;border:0;border-radius:10px;padding:11px;font-size:15px;font-weight:700}
+.badge{background:var(--gold);color:#1b1b1b;border-radius:12px;padding:2px 8px;font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -68,6 +76,23 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
     <span class="pg" id="pgLbl"></span>
     <button id="prevBtn">السابقة ‹</button>
   </div>
+  <div class="memo" id="memo">
+    <h4>🧠 وضع الحفظ</h4>
+    <label>القارئ<select id="rec">
+      <option value="Alafasy_128kbps">مشاري العفاسي</option>
+      <option value="Husary_128kbps">محمود خليل الحصري</option>
+      <option value="Husary_Muallim_128kbps">الحصري المعلّم (مع ترديد الأطفال)</option>
+      <option value="Minshawy_Teacher_128kbps">المنشاوي المعلّم (مع ترديد الأطفال)</option>
+    </select></label>
+    <label>من آية<select id="mFrom"></select></label>
+    <label>إلى آية<select id="mTo"></select></label>
+    <label>تكرار كل آية<select id="mRep"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
+    <label>تكرار المقطع كاملاً<select id="mRange"><option selected>1</option><option>2</option><option>3</option><option>5</option></select></label>
+    <label>السرعة<select id="mSpeed"><option value="0.75">بطيئة</option><option value="1" selected>عادية</option><option value="1.25">سريعة</option></select></label>
+    <label>إخفاء الكلمات للتسميع<select id="mHide"><option value="0">بدون إخفاء</option><option value="35">ثلث الكلمات</option><option value="65">ثلثا الكلمات</option><option value="100">كل الكلمات</option></select></label>
+    <button class="go" id="mGo">▶ ابدأ الحفظ</button>
+    <p style="font-size:12px;color:var(--mut);margin:8px 0 0">اضغط على الكلمة المخفية لتظهر.</p>
+  </div>
   <div class="tabs" id="tafHead"><button id="tAy" class="on">📖 آيات الصفحة وتفسيرها</button><button id="allTaf">إظهار كل التفاسير</button></div>
   <div id="ayList"></div>
   <footer>صفحات المصحف: «مصحف المدينة النبوية» برواية حفص عن عاصم، النسخة الرقمية الرسمية من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل.<br>التفسير: التفسير الميسر (مجمع الملك فهد). التلاوة: الشيخ مشاري راشد العفاسي.<br>إعداد: رامي عمر</footer>
@@ -75,6 +100,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
 <div class="player">
   <button id="playBtn">▶ استمع للصفحة</button>
   <button class="s" id="stopBtn">■</button>
+  <button class="s" id="memoBtn">🧠 حفظ</button>
   <button class="s" id="tafBtn">📖 التفسير</button>
   <span id="plLbl"></span>
 </div>
@@ -100,27 +126,30 @@ async function go(p){
   const s=cur[0].s;
   $('#hSurah').textContent='سورة '+surahName(s);
   $('#hSub').textContent='الجزء '+AR(cur[0].j)+' · صفحة '+AR(p);
-  renderAy();allOpen=false;$('#allTaf').textContent='إظهار كل التفاسير';stop();window.scrollTo({top:0});
+  memo.hide=0;$('#mHide').value='0';fillMemo();renderAy();allOpen=false;$('#allTaf').textContent='إظهار كل التفاسير';stop();window.scrollTo({top:0});
   updMark();
 }
 function renderAy(){
   $('#ayList').innerHTML=cur.map((a,i)=>`<div class="ay" id="ay${i}">
-   <div class="q">${a.t} ﴿${AR(a.a)}﴾</div>
+   <div class="q">${words(a.t,i)} ﴿${AR(a.a)}﴾</div>
    <div class="meta"><small>${surahName(a.s)} · آية ${AR(a.a)}</small>
    <button class="chip" onclick="playOne(${i})">▶ استماع</button>
    <button class="chip" onclick="this.closest('.ay').classList.toggle('open')">📖 التفسير</button></div>
    <div class="taf">${a.f}</div></div>`).join('');
 }
 const au=$('#au');
-function src(a){return 'https://everyayah.com/data/Alafasy_128kbps/'+pad(a.s)+pad(a.a)+'.mp3'}
+function src(a){return 'https://everyayah.com/data/'+REC+'/'+pad(a.s)+pad(a.a)+'.mp3'}
 function hl(){document.querySelectorAll('.ay').forEach((e,i)=>e.classList.toggle('playing',i===playIdx))}
-function playAt(i){if(i>=cur.length){if(playing&&page<604){go(page+1).then(()=>{playing=true;playAt(0);setBtn()})}else stop();return}
-  playIdx=i;au.src=src(cur[i]);au.play();hl();$('#plLbl').textContent=surahName(cur[i].s)+' '+AR(cur[i].a);
+function playAt(i){if(i>=cur.length){if(memo.on){stop();return}if(playing&&page<604){go(page+1).then(()=>{playing=true;playAt(0);setBtn()})}else stop();return}
+  playIdx=i;au.src=src(cur[i]);au.playbackRate=+($('#mSpeed')?.value||1);au.play();hl();$('#plLbl').innerHTML=surahName(cur[i].s)+' '+AR(cur[i].a)+(memo.on?` <span class="badge">${AR(memo.c+1)}/${AR(memo.rep)}</span>`:'');
   document.getElementById('ay'+i)?.scrollIntoView({behavior:'smooth',block:'center'})}
 let single=false;
 function playOne(i){single=true;playing=false;playAt(i);setBtn()}
-au.onended=()=>{if(single){stop();return}if(playing)playAt(playIdx+1)};
-function stop(){au.pause();playing=false;single=false;playIdx=-1;hl();$('#plLbl').textContent='';setBtn()}
+au.onended=()=>{if(single){stop();return}if(!playing)return;
+ if(memo.on){memo.c++;if(memo.c<memo.rep){playAt(playIdx);return}memo.c=0;
+  if(playIdx<memo.to){playAt(playIdx+1);return}memo.rc++;if(memo.rc<memo.range){playAt(memo.from);return}stop();return}
+ playAt(playIdx+1)};
+function stop(){memo.on=false;au.pause();playing=false;single=false;playIdx=-1;hl();$('#plLbl').textContent='';setBtn()}
 function setBtn(){$('#playBtn').textContent=playing?'⏸ إيقاف مؤقت':'▶ استمع للصفحة'}
 $('#playBtn').onclick=()=>{if(playing){au.pause();playing=false}else{single=false;playing=true;if(playIdx<0)playAt(0);else au.play()}setBtn()};
 $('#stopBtn').onclick=stop;
@@ -128,6 +157,16 @@ $('#tafBtn').onclick=()=>$('#tafHead').scrollIntoView({behavior:'smooth'});
 $('#tAy').onclick=()=>$('#tafHead').scrollIntoView({behavior:'smooth'});
 $('#allTaf').onclick=()=>{allOpen=!allOpen;document.querySelectorAll('.ay').forEach(e=>e.classList.toggle('open',allOpen));$('#allTaf').textContent=allOpen?'إخفاء التفاسير':'إظهار كل التفاسير'};
 $('#nextBtn').onclick=()=>go(page+1);$('#prevBtn').onclick=()=>go(page-1);
+
+let REC=localStorage.getItem('mushaf_rec')||'Alafasy_128kbps';
+const memo={on:false,from:0,to:0,rep:3,range:1,c:0,rc:0,hide:0};
+function words(t,i){return t.split(' ').map((w,k)=>{const r=((i+1)*7919+(k+1)*104729)%100;const m=memo.hide>0&&r<memo.hide&&(i>=memo.from&&i<=memo.to);return `<span class="w${m?' m':''}" onclick="this.classList.remove('m')">${w}</span>`}).join(' ')}
+function fillMemo(){const o=cur.map((a,i)=>`<option value="${i}">${surahName(a.s)} ${AR(a.a)}</option>`).join('');$('#mFrom').innerHTML=o;$('#mTo').innerHTML=o;$('#mTo').value=cur.length-1}
+$('#rec').value=REC;$('#rec').onchange=e=>{REC=e.target.value;localStorage.setItem('mushaf_rec',REC)};
+$('#mSpeed').onchange=e=>au.playbackRate=+e.target.value;
+$('#memoBtn').onclick=()=>{const m=$('#memo');m.classList.toggle('on');if(m.classList.contains('on'))m.scrollIntoView({behavior:'smooth'})};
+$('#mHide').onchange=()=>{memo.hide=+$('#mHide').value;memo.from=+$('#mFrom').value;memo.to=+$('#mTo').value;renderAy()};
+$('#mGo').onclick=()=>{memo.from=+$('#mFrom').value;memo.to=Math.max(memo.from,+$('#mTo').value);memo.rep=+$('#mRep').value;memo.range=+$('#mRange').value;memo.hide=+$('#mHide').value;memo.c=0;memo.rc=0;memo.on=true;single=false;playing=true;renderAy();playAt(memo.from);setBtn()};
 let x0=null;const pw=$('#pw');
 pw.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
 pw.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>60)go(page+(dx>0?1:-1));x0=null});
