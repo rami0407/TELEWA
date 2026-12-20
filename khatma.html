@@ -39,7 +39,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #cbd6d1;font-f
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
-const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const AR=n=>String(n);
 const JUZ=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 firebase.initializeApp(FIREBASE_CONFIG);const db=firebase.firestore();
 const $=s=>document.querySelector(s),app=$('#app');

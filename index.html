@@ -197,7 +197,7 @@ body.dark .asb q{color:#9fd6c4}
 <audio id="au" preload="none"></audio>
 <script>
 const $=s=>document.querySelector(s);
-const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const AR=n=>String(n);
 const pad=n=>String(n).padStart(3,'0');
 let IDX=null,SEARCH=null,page=+(localStorage.getItem('mushaf_last')||1),cur=[],view='mushaf',sel=-1;
 const ASB={};
