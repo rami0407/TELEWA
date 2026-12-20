@@ -24,7 +24,9 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #cbd6d1;font-f
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .j{border-radius:12px;padding:10px 6px;text-align:center;border:2px solid #dbe4e0;background:#fff;cursor:pointer;min-height:74px}
 .j b{display:block;font-size:15px}.j small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.j.taken{background:#fff6dc;border-color:var(--gold)}.j.done{background:#e3f2ea;border-color:#2e8b57}.j.mine{box-shadow:0 0 0 3px var(--g2) inset}
+.j.taken{background:#fde4e1;border-color:#c0392b}.j.part{background:#fff3c4;border-color:#e0a800}.j.done{background:#dff3e6;border-color:#2e8b57}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mut);margin:0 2px 10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:4px;vertical-align:-1px;border:2px solid}
+.pr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.pr .btn{margin:0;font-size:14px;padding:10px 4px}.pr .btn.on{background:#e0a800;color:#1b1b1b}.j.mine{box-shadow:0 0 0 3px var(--g2) inset}
 .mut{color:var(--mut);font-size:14px}.share{display:flex;gap:8px}.share .btn{flex:1}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:9}.sheet.on{display:flex}
 .sheet .in{background:var(--cream);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
@@ -87,11 +89,12 @@ function render(ref){
    ${D.round>1?`<p class="mut">الختمة رقم ${AR(D.round)}</p>`:''}
    <div class="bar"><div style="width:${done/30*100}%"></div></div>
    <div class="stats"><span>أُنجز ${AR(done)} من ٣٠</span><span>محجوز ${AR(taken)}</span></div>
+   <div class="leg" style="margin-top:8px"><span><i style="background:#dff3e6;border-color:#2e8b57"></i>انتهى</span><span><i style="background:#fff3c4;border-color:#e0a800"></i>قرأ جزءاً منه</span><span><i style="background:#fde4e1;border-color:#c0392b"></i>محجوز ولم يبدأ</span><span><i style="background:#fff;border-color:#dbe4e0"></i>متاح</span></div>
    ${all?'<p class="done-all">🎉 تمّت الختمة، تقبّل الله منكم</p><button class="btn gold" id="again">ابدأ ختمة جديدة لنفس المجموعة</button>':''}
    <div class="share" style="margin-top:10px"><button class="btn gold" id="wa">إرسال بالواتساب</button><button class="btn light" id="cp">نسخ الرابط</button></div>
    <p class="mut" style="margin:8px 0 0">${me?'اسمك: '+esc(me)+' · <a href="#" id="chg">تغيير</a>':'<a href="#" id="chg">اكتب اسمك</a>'}</p></div>
-   <div class="grid">${Array.from({length:30},(_,k)=>{const i=k+1,p=P[i];const cls=p.done?'done':p.by?'taken':'';const mine=p.by&&p.by===me?' mine':'';
-     return `<div class="j ${cls}${mine}" data-i="${i}"><b>الجزء ${AR(i)}</b><small>${p.done?'✓ ':''}${p.by?esc(p.by):'متاح'}</small></div>`}).join('')}</div>`;
+   <div class="grid">${Array.from({length:30},(_,k)=>{const i=k+1,p=P[i];const cls=p.done?'done':p.by?(p.prog>0?'part':'taken'):'';const mine=p.by&&p.by===me?' mine':'';
+     return `<div class="j ${cls}${mine}" data-i="${i}"><b>الجزء ${AR(i)}</b><small>${p.done?'✓ ':p.by&&p.prog>0?['','¼','½','¾'][p.prog]+' ':''}${p.by?esc(p.by):'متاح'}</small></div>`}).join('')}</div>`;
   $('#wa').onclick=()=>{const t=`🤝 ${D.name}\nشاركونا بالختمة: احجز جزءك من هنا\n${link(id)}`;location.href='https://wa.me/?text='+encodeURIComponent(t)};
   $('#cp').onclick=()=>{navigator.clipboard.writeText(link(id));$('#cp').textContent='✓ نُسخ'};
   $('#chg').onclick=e=>{e.preventDefault();askName(()=>render(ref))};
@@ -104,17 +107,19 @@ function tap(ref,i){
   const read=`<a class="btn light" style="display:block;text-align:center;text-decoration:none" href="./#${JUZ[i-1]}">📖 اقرأ الجزء ${AR(i)}</a>`;
   if(!p.by){sheet(`<h2>الجزء ${AR(i)}</h2><p class="mut">تحجز هذا الجزء باسم ${esc(me)}؟</p><button class="btn" id="ok">احجز الجزء</button>${read}`);
     $('#ok').onclick=()=>claim(ref,i);return}
-  if(p.by===me){sheet(`<h2>الجزء ${AR(i)}</h2>${read}
-    ${p.done?'<button class="btn light" id="undo">إلغاء علامة الإنهاء</button>':'<button class="btn gold" id="fin">✓ أنهيت الجزء</button>'}
+  if(p.by===me){const pg=p.prog||0;sheet(`<h2>الجزء ${AR(i)}</h2>${read}
+    ${p.done?'<button class="btn light" id="undo">إلغاء علامة الإنهاء</button>':`<button class="btn" id="fin" style="background:#2e8b57">✓ تمّ، أنهيت الجزء</button>
+    <p class="mut" style="margin:10px 0 0">أو قرأت قسماً منه:</p><div class="pr">${['ربعه','نصفه','ثلاثة أرباعه'].map((t,k)=>`<button class="btn light${pg===k+1?' on':''}" data-g="${k+1}">${t}</button>`).join('')}</div>`}
     <button class="btn light" id="rel">إلغاء الحجز</button>`);
-    if($('#fin'))$('#fin').onclick=()=>set(ref,i,{by:me,done:true});
-    if($('#undo'))$('#undo').onclick=()=>set(ref,i,{by:me,done:false});
-    $('#rel').onclick=()=>set(ref,i,{by:'',done:false});return}
-  sheet(`<h2>الجزء ${AR(i)}</h2><p class="mut">${p.done?'أنهاه':'محجوز باسم'} ${esc(p.by)}.</p>${read}<button class="btn light" onclick="closeSheet()">إغلاق</button>`);
+    if($('#fin'))$('#fin').onclick=()=>set(ref,i,{by:me,done:true,prog:4});
+    document.querySelectorAll('.pr .btn').forEach(b=>b.onclick=()=>{const g=+b.dataset.g;set(ref,i,{by:me,done:false,prog:pg===g?0:g})});
+    if($('#undo'))$('#undo').onclick=()=>set(ref,i,{by:me,done:false,prog:0});
+    $('#rel').onclick=()=>set(ref,i,{by:'',done:false,prog:0});return}
+  sheet(`<h2>الجزء ${AR(i)}</h2><p class="mut">${p.done?'✅ أنهاه':p.prog>0?'🟡 قرأ '+['','ربعه','نصفه','ثلاثة أرباعه'][p.prog]+':':'🔴 محجوز ولم يبدأ بعد:'} ${esc(p.by)}.</p>${read}<button class="btn light" onclick="closeSheet()">إغلاق</button>`);
 }
 async function claim(ref,i){
   try{await db.runTransaction(async t=>{const s=await t.get(ref);const p=s.data().parts[i];if(p.by&&p.by!==me)throw new Error('سبقك '+p.by+' لهذا الجزء');
-    t.update(ref,{['parts.'+i]:{by:me,done:false}})});closeSheet()}catch(e){alert(e.message);closeSheet()}
+    t.update(ref,{['parts.'+i]:{by:me,done:false,prog:0}})});closeSheet()}catch(e){alert(e.message);closeSheet()}
 }
 async function set(ref,i,v){await ref.update({['parts.'+i]:v});closeSheet()}
 id?view():home();
