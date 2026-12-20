@@ -68,13 +68,14 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
     <span class="pg" id="pgLbl"></span>
     <button id="prevBtn">السابقة ‹</button>
   </div>
-  <div class="tabs"><button id="tAy" class="on">آيات الصفحة والتفسير</button></div>
+  <div class="tabs" id="tafHead"><button id="tAy" class="on">📖 آيات الصفحة وتفسيرها</button><button id="allTaf">إظهار كل التفاسير</button></div>
   <div id="ayList"></div>
   <footer>صفحات المصحف: «مصحف المدينة النبوية» برواية حفص عن عاصم، النسخة الرقمية الرسمية من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل.<br>التفسير: التفسير الميسر (مجمع الملك فهد). التلاوة: الشيخ مشاري راشد العفاسي.<br>إعداد: رامي عمر</footer>
 </main>
 <div class="player">
   <button id="playBtn">▶ استمع للصفحة</button>
   <button class="s" id="stopBtn">■</button>
+  <button class="s" id="tafBtn">📖 التفسير</button>
   <span id="plLbl"></span>
 </div>
 <div class="drawer" id="drawer"><div class="panel">
@@ -85,7 +86,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-heig
 <script>
 const $=s=>document.querySelector(s);
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
-let IDX=null,SEARCH=null,page=+(localStorage.getItem('mushaf_last')||1),cur=[],playIdx=-1,playing=false;
+let allOpen=false,IDX=null,SEARCH=null,page=+(localStorage.getItem('mushaf_last')||1),cur=[],playIdx=-1,playing=false;
 const pad=n=>String(n).padStart(3,'0');
 async function loadIndex(){IDX=await (await fetch('data/index.json')).json()}
 function surahName(n){return IDX?IDX.surahs[n-1].name:''}
@@ -99,7 +100,7 @@ async function go(p){
   const s=cur[0].s;
   $('#hSurah').textContent='سورة '+surahName(s);
   $('#hSub').textContent='الجزء '+AR(cur[0].j)+' · صفحة '+AR(p);
-  renderAy();stop();window.scrollTo({top:0});
+  renderAy();allOpen=false;$('#allTaf').textContent='إظهار كل التفاسير';stop();window.scrollTo({top:0});
   updMark();
 }
 function renderAy(){
@@ -107,7 +108,7 @@ function renderAy(){
    <div class="q">${a.t} ﴿${AR(a.a)}﴾</div>
    <div class="meta"><small>${surahName(a.s)} · آية ${AR(a.a)}</small>
    <button class="chip" onclick="playOne(${i})">▶ استماع</button>
-   <button class="chip" onclick="this.closest('.ay').classList.toggle('open')">التفسير</button></div>
+   <button class="chip" onclick="this.closest('.ay').classList.toggle('open')">📖 التفسير</button></div>
    <div class="taf">${a.f}</div></div>`).join('');
 }
 const au=$('#au');
@@ -123,6 +124,9 @@ function stop(){au.pause();playing=false;single=false;playIdx=-1;hl();$('#plLbl'
 function setBtn(){$('#playBtn').textContent=playing?'⏸ إيقاف مؤقت':'▶ استمع للصفحة'}
 $('#playBtn').onclick=()=>{if(playing){au.pause();playing=false}else{single=false;playing=true;if(playIdx<0)playAt(0);else au.play()}setBtn()};
 $('#stopBtn').onclick=stop;
+$('#tafBtn').onclick=()=>$('#tafHead').scrollIntoView({behavior:'smooth'});
+$('#tAy').onclick=()=>$('#tafHead').scrollIntoView({behavior:'smooth'});
+$('#allTaf').onclick=()=>{allOpen=!allOpen;document.querySelectorAll('.ay').forEach(e=>e.classList.toggle('open',allOpen));$('#allTaf').textContent=allOpen?'إخفاء التفاسير':'إظهار كل التفاسير'};
 $('#nextBtn').onclick=()=>go(page+1);$('#prevBtn').onclick=()=>go(page-1);
 let x0=null;const pw=$('#pw');
 pw.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
