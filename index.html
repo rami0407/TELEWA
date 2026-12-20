@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المصحف الشريف — إعداد رامي عمر</title>
+<meta name="theme-color" content="#0f3b33">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f3b33;--g2:#16564a;--gold:#c9a24a;--cream:#fbf7ec;--ink:#1d2622;--mut:#5c6b65}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Cairo,sans-serif;background:var(--cream);color:var(--ink);-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+header .t{flex:1;min-width:0}
+header .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .t span{font-size:12px;color:#d9e8e2}
+button{font-family:inherit;cursor:pointer}
+.ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;min-width:42px;height:42px;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:10px 10px 120px}
+.pagewrap{background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.08);overflow:hidden;position:relative;touch-action:pan-y}
+.pagewrap img{display:block;width:100%;height:auto;min-height:300px;background:#fff}
+.nav{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.nav button{background:var(--g2);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px}
+.nav .pg{font-weight:700;color:var(--g)}
+.tabs{display:flex;gap:6px;margin:14px 0 8px}
+.tabs button{flex:1;border:1px solid var(--g2);background:#fff;color:var(--g2);border-radius:10px;padding:9px;font-size:14px;font-weight:600}
+.tabs button.on{background:var(--g2);color:#fff}
+.ay{background:#fff;border-radius:12px;padding:12px 14px;margin:8px 0;border-right:4px solid var(--gold);box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.ay.playing{background:#fff6dc}
+.ay .q{font-family:'Amiri Quran',serif;font-size:24px;line-height:2.1;color:#111}
+.ay .meta{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.ay .meta small{color:var(--mut);flex:1}
+.chip{border:0;border-radius:20px;padding:6px 12px;font-size:13px;background:#e8f1ee;color:var(--g)}
+.taf{display:none;margin-top:8px;font-size:15px;line-height:1.9;color:#2a3632;background:#f4f8f6;border-radius:10px;padding:10px}
+.ay.open .taf{display:block}
+.drawer{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none}
+.drawer.on{display:block}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(420px,92vw);background:var(--cream);overflow:auto;padding:14px;padding-top:max(14px,env(safe-area-inset-top))}
+.panel h3{margin:6px 0 10px;color:var(--g)}
+.panel input{width:100%;padding:11px;border-radius:10px;border:1px solid #cbd6d1;font-family:inherit;font-size:15px}
+.list button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:#fff;margin:5px 0;padding:11px 12px;border-radius:10px;font-size:15px;color:var(--ink);text-align:right}
+.list button small{color:var(--mut)}
+.res .q{font-family:'Amiri Quran',serif;font-size:19px;line-height:1.9}
+.player{position:fixed;left:0;right:0;bottom:0;background:var(--g);color:#fff;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));z-index:6}
+.player button{background:var(--gold);color:#1b1b1b;border:0;border-radius:24px;padding:10px 18px;font-size:15px;font-weight:700}
+.player .s{background:rgba(255,255,255,.15);color:#fff}
+.player span{font-size:13px;color:#d9e8e2}
+footer{text-align:center;font-size:12px;color:var(--mut);margin:22px 0;line-height:1.8}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;border:1px solid var(--g2);background:#fff;color:var(--g2);border-radius:10px;padding:8px;font-weight:600}
+.seg button.on{background:var(--g2);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menuBtn" aria-label="الفهرس">☰</button>
+  <div class="t"><b id="hSurah">المصحف الشريف</b><span id="hSub">إعداد رامي عمر</span></div>
+  <button class="ib" id="markBtn" aria-label="علامة">🔖</button>
+</header>
+<main>
+  <div class="pagewrap" id="pw"><img id="pimg" alt="صفحة المصحف"></div>
+  <div class="nav">
+    <button id="nextBtn">› التالية</button>
+    <span class="pg" id="pgLbl"></span>
+    <button id="prevBtn">السابقة ‹</button>
+  </div>
+  <div class="tabs"><button id="tAy" class="on">آيات الصفحة والتفسير</button></div>
+  <div id="ayList"></div>
+  <footer>صفحات المصحف: «مصحف المدينة النبوية» برواية حفص عن عاصم، النسخة الرقمية الرسمية من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل.<br>التفسير: التفسير الميسر (مجمع الملك فهد). التلاوة: الشيخ مشاري راشد العفاسي.<br>إعداد: رامي عمر</footer>
+</main>
+<div class="player">
+  <button id="playBtn">▶ استمع للصفحة</button>
+  <button class="s" id="stopBtn">■</button>
+  <span id="plLbl"></span>
+</div>
+<div class="drawer" id="drawer"><div class="panel">
+  <div class="seg"><button data-s="sur" class="on">السور</button><button data-s="juz">الأجزاء</button><button data-s="find">بحث</button></div>
+  <div id="sec"></div>
+</div></div>
+<audio id="au" preload="none"></audio>
+<script>
+const $=s=>document.querySelector(s);
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+let IDX=null,SEARCH=null,page=+(localStorage.getItem('mushaf_last')||1),cur=[],playIdx=-1,playing=false;
+const pad=n=>String(n).padStart(3,'0');
+async function loadIndex(){IDX=await (await fetch('data/index.json')).json()}
+function surahName(n){return IDX?IDX.surahs[n-1].name:''}
+async function go(p){
+  p=Math.max(1,Math.min(604,p));page=p;localStorage.setItem('mushaf_last',p);
+  location.hash='#'+p;
+  $('#pimg').src='pages/'+pad(p)+'.webp';
+  $('#pgLbl').textContent='صفحة '+AR(p);
+  [p+1,p-1].forEach(x=>{if(x>=1&&x<=604){const i=new Image();i.src='pages/'+pad(x)+'.webp'}});
+  cur=await (await fetch('data/pages/'+p+'.json')).json();
+  const s=cur[0].s;
+  $('#hSurah').textContent='سورة '+surahName(s);
+  $('#hSub').textContent='الجزء '+AR(cur[0].j)+' · صفحة '+AR(p);
+  renderAy();stop();window.scrollTo({top:0});
+  updMark();
+}
+function renderAy(){
+  $('#ayList').innerHTML=cur.map((a,i)=>`<div class="ay" id="ay${i}">
+   <div class="q">${a.t} ﴿${AR(a.a)}﴾</div>
+   <div class="meta"><small>${surahName(a.s)} · آية ${AR(a.a)}</small>
+   <button class="chip" onclick="playOne(${i})">▶ استماع</button>
+   <button class="chip" onclick="this.closest('.ay').classList.toggle('open')">التفسير</button></div>
+   <div class="taf">${a.f}</div></div>`).join('');
+}
+const au=$('#au');
+function src(a){return 'https://everyayah.com/data/Alafasy_128kbps/'+pad(a.s)+pad(a.a)+'.mp3'}
+function hl(){document.querySelectorAll('.ay').forEach((e,i)=>e.classList.toggle('playing',i===playIdx))}
+function playAt(i){if(i>=cur.length){if(playing&&page<604){go(page+1).then(()=>{playing=true;playAt(0);setBtn()})}else stop();return}
+  playIdx=i;au.src=src(cur[i]);au.play();hl();$('#plLbl').textContent=surahName(cur[i].s)+' '+AR(cur[i].a);
+  document.getElementById('ay'+i)?.scrollIntoView({behavior:'smooth',block:'center'})}
+let single=false;
+function playOne(i){single=true;playing=false;playAt(i);setBtn()}
+au.onended=()=>{if(single){stop();return}if(playing)playAt(playIdx+1)};
+function stop(){au.pause();playing=false;single=false;playIdx=-1;hl();$('#plLbl').textContent='';setBtn()}
+function setBtn(){$('#playBtn').textContent=playing?'⏸ إيقاف مؤقت':'▶ استمع للصفحة'}
+$('#playBtn').onclick=()=>{if(playing){au.pause();playing=false}else{single=false;playing=true;if(playIdx<0)playAt(0);else au.play()}setBtn()};
+$('#stopBtn').onclick=stop;
+$('#nextBtn').onclick=()=>go(page+1);$('#prevBtn').onclick=()=>go(page-1);
+let x0=null;const pw=$('#pw');
+pw.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+pw.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>60)go(page+(dx>0?1:-1));x0=null});
+function marks(){return JSON.parse(localStorage.getItem('mushaf_marks')||'[]')}
+function updMark(){$('#markBtn').style.background=marks().includes(page)?'var(--gold)':''}
+$('#markBtn').onclick=()=>{let m=marks();m=m.includes(page)?m.filter(x=>x!==page):[...m,page];localStorage.setItem('mushaf_marks',JSON.stringify(m));updMark()};
+const dr=$('#drawer');$('#menuBtn').onclick=()=>{dr.classList.add('on');showSec('sur')};
+dr.onclick=e=>{if(e.target===dr)dr.classList.remove('on')};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>showSec(b.dataset.s));
+function jump(p){dr.classList.remove('on');go(p)}
+async function showSec(s){
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  const el=$('#sec');
+  if(s==='sur'){
+    const m=marks();
+    el.innerHTML=(m.length?'<h3>علاماتي</h3><div class="list">'+m.sort((a,b)=>a-b).map(p=>`<button onclick="jump(${p})"><span>صفحة ${AR(p)}</span><small>🔖</small></button>`).join('')+'</div>':'')+
+    '<h3>فهرس السور</h3><input placeholder="اذهب إلى صفحة رقم…" inputmode="numeric" onkeydown="if(event.key===\'Enter\')jump(+this.value)"><div class="list">'+
+    IDX.surahs.map(x=>`<button onclick="jump(${x.page})"><span>${AR(x.n)}. سورة ${x.name}</span><small>${x.type==='Meccan'?'مكية':'مدنية'} · ${AR(x.ayahs)} آية · ص${AR(x.page)}</small></button>`).join('')+'</div>';
+  }else if(s==='juz'){
+    el.innerHTML='<h3>الأجزاء</h3><div class="list">'+IDX.juz.map((p,i)=>`<button onclick="jump(${p})"><span>الجزء ${AR(i+1)}</span><small>صفحة ${AR(p)}</small></button>`).join('')+'</div>';
+  }else{
+    el.innerHTML='<h3>البحث في الآيات</h3><input id="q" placeholder="اكتب كلمة من الآية…"><div id="res" class="list res"></div>';
+    if(!SEARCH){$('#res').textContent='جارٍ التحميل…';SEARCH=await (await fetch('data/search.json')).json();$('#res').textContent=''}
+    const norm=t=>t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+    $('#q').oninput=e=>{const q=norm(e.target.value.trim());if(q.length<2){$('#res').innerHTML='';return}
+      const r=SEARCH.filter(x=>norm(x[3]).includes(q)).slice(0,60);
+      $('#res').innerHTML=(r.length?'':'<p>لا نتائج</p>')+r.map(x=>`<button onclick="jump(${x[2]})"><span class="q">${x[3]}</span><small>${surahName(x[0])} ${AR(x[1])}</small></button>`).join('')};
+    $('#q').focus();
+  }
+}
+window.addEventListener('hashchange',()=>{const p=+location.hash.slice(1);if(p&&p!==page)go(p)});
+loadIndex().then(()=>{const h=+location.hash.slice(1);go(h||page)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
