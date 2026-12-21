@@ -73,6 +73,14 @@ body.dark .hw.h{background:#26352f}
 .hl b{position:absolute;font-size:18px;transform:translate(40%,-55%)}
 .wfab{position:fixed;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:40;display:none;border:0;border-radius:24px;padding:11px 16px;background:#c0392b;color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .wfab.on{display:block}
+.jzov{position:fixed;inset:0;background:rgba(10,30,25,.75);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+.jzov.on{display:flex}
+.jzc{background:#fbf7ec;border:3px solid #c9a24a;border-radius:22px;padding:22px 18px;text-align:center;max-width:360px;width:100%;color:#0f3b33}
+.jzc h2{margin:6px 0;font-size:26px}.jzc p{color:#5c6b65;margin:0 0 14px}
+.jzc a,.jzc button{display:block;width:100%;margin-top:8px;border:0;border-radius:14px;padding:13px;font:inherit;font-size:17px;font-weight:700;text-decoration:none;background:#0f3b33;color:#fff}
+.jzc .g{background:#2e8b57}.jzc .l{background:#e8f1ee;color:#0f3b33}
+.jzbar{display:none;width:max-content;margin:8px auto 0;background:#c9a24a;color:#1b1b1b;border-radius:16px;padding:5px 14px;font-size:15px;font-weight:700}
+body.jz .jzbar{display:block}body.read .jzbar{display:none}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b2b25;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 body.dark .wird{background:#2b2a1a;color:var(--ink)}
@@ -177,7 +185,7 @@ body.read .rbar:active,body.read .rbar.on{opacity:1}
     <div class="pagewrap" id="pw"><div class="pin" id="pin"><img id="pimg" alt="صفحة المصحف"><div class="hl" id="hl"></div></div><div class="rv" id="rv"></div><button class="zbtn" id="zOpen">🔍 تكبير</button><button class="zbtn rdb" id="rOpen">⛶ تلاوة بملء الشاشة</button></div>
 <div class="rbar" id="rbar"><button id="rExit">✕</button><button id="rFit">📄 الصفحة كاملة</button><span id="rPg"></span></div>
     <p class="hint">اضغط على أي آية لتسمعها أو تقرأ تفسيرها وسبب نزولها</p>
-    <div class="nav"><button id="prevBtn">السابقة →</button><span class="pg" id="pgLbl"></span><button id="nextBtn">التالية ←</button></div>
+    <div class="nav"><button id="prevBtn">السابقة →</button><span class="pg" id="pgLbl"></span><button id="nextBtn">التالية ←</button></div><div class="jzbar" id="jzbar"></div>
     <footer>صفحات المصحف: «مصحف المدينة النبوية» برواية حفص عن عاصم، النسخة الرقمية الرسمية من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل.<br>التفسير: التفسير الميسر (مجمع الملك فهد). أسباب النزول: «أسباب نزول القرآن» للواحدي، عن الموسوعة القرآنية quranpedia.net. التلاوة: everyayah.com.<br>إعداد: رامي عمر</footer>
   </section>
   <section class="view" id="v-listen">
@@ -267,6 +275,7 @@ body.read .rbar:active,body.read .rbar.on{opacity:1}
 <div class="zv" id="zv"><img id="zImg" alt="صفحة مكبّرة"><div class="zb"><button id="zIn">＋</button><button id="zOut">－</button><button id="zPrev">‹</button><button id="zNext">›</button><button id="zX">✕</button></div></div>
 <button class="wfab" id="wFab">🔖 ارجع إلى العلامة</button>
 <div class="toast" id="toast"></div>
+<div class="jzov" id="jzov"><div class="jzc"><div style="font-size:64px">🎉</div><h2 id="jzT"></h2><p>صدق الله العظيم، تقبّل الله منك</p><div id="jzB"></div></div></div>
 <audio id="au" preload="none"></audio><audio id="hAu" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s);
@@ -302,7 +311,8 @@ async function surahAsbab(s){const B=await asbabOf(s);
 
 // ===== الصفحة =====
 async function go(p){
-  p=Math.max(1,Math.min(604,p));page=p;localStorage.setItem('mushaf_last',p);
+  if(p>604&&JZ&&JZ.n===30&&page===604){jzDone();return}
+  p=Math.max(1,Math.min(604,p));const prevP=page;page=p;localStorage.setItem('mushaf_last',p);
   history.replaceState(null,'','#'+p);
   $('#pimg').src='pages/'+pad(p)+'.webp';
   $('#pgLbl').textContent='صفحة '+AR(p);if($('#rPg'))$('#rPg').textContent='صفحة '+AR(p);
@@ -311,7 +321,7 @@ async function go(p){
   const f=cur.find(a=>!a.p)||cur[0];
   $('#hSurah').textContent='سورة '+surahName(f.s);
   $('#hSub').textContent='الجزء '+AR(f.j)+' · صفحة '+AR(p);
-  sel=-1;memo.hide=0;$('#mHide').value='0';fillMemo();drawHL();renderView();updMark();
+  sel=-1;memo.hide=0;$('#mHide').value='0';fillMemo();drawHL();renderView();updMark();jzCheck(prevP,p);
 }
 function drawHL(){let h='';const add=(i,c)=>{if(i>=0&&cur[i])cur[i].r.forEach(r=>h+=`<i class="${c}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></i>`)};
  add(playIdx,'p');add(sel,'');
@@ -394,6 +404,23 @@ pw.addEventListener('touchend',endSwipe);pw.addEventListener('touchcancel',endSw
 function marks(){return JSON.parse(localStorage.getItem('mushaf_marks')||'[]')}
 let wUsed=false;
 function wird(){try{return JSON.parse(localStorage.getItem('mushaf_wird')||'null')}catch(e){return null}}
+// ===== قراءة بالأجزاء: إشارة نهاية الجزء =====
+let JZ=JSON.parse(localStorage.getItem('mushaf_jz')||'null');
+const jzEnd=n=>n>=30?604:IDX.juz[n]-1,jzFirst=n=>IDX.juz[n-1];
+function jzSave(){localStorage.setItem('mushaf_jz',JSON.stringify(JZ));jzBar()}
+function jzStart(n,k){JZ={n,k:k||(JZ&&JZ.k)||null,done:0};jzSave()}
+function jzBar(){document.body.classList.toggle('jz',!!JZ&&!!IDX);if(!JZ||!IDX)return;const a=jzFirst(JZ.n),b=jzEnd(JZ.n);
+ const i=page-a+1,t=b-a+1;$('#jzbar').textContent=page>=a&&page<=b?`📖 الجزء ${AR(JZ.n)} · صفحة ${AR(i)} من ${AR(t)}${page===b?' · الأخيرة':''}`:`📖 تقرأ الجزء ${AR(JZ.n)}`}
+function jzCheck(prev,p){if(!JZ)return;jzBar();const b=jzEnd(JZ.n);
+ if(p===b&&prev!==b)toast('📍 هذه آخر صفحة في الجزء '+AR(JZ.n));
+ if(prev===b&&p===b+1)jzDone()}
+function jzDone(){const n=JZ.n;if(navigator.vibrate)navigator.vibrate([150,80,150,80,300]);
+ $('#jzT').textContent='أتممت الجزء '+AR(n);let h='';
+ if(JZ.k)h+=`<a class="g" href="khatma.html?id=${encodeURIComponent(JZ.k)}&j=${n}">✓ سجّل الإنهاء في الختمة</a>`;
+ if(n<30)h+=`<button id="jzN">تابع إلى الجزء ${AR(n+1)}</button>`;h+=`<button class="l" id="jzX">إنهاء القراءة</button>`;
+ $('#jzB').innerHTML=h;$('#jzov').classList.add('on');
+ if($('#jzN'))$('#jzN').onclick=()=>{JZ={n:n+1,k:null};jzSave();$('#jzov').classList.remove('on');if(page!==jzFirst(n+1))go(jzFirst(n+1))};
+ $('#jzX').onclick=()=>{JZ=null;localStorage.removeItem('mushaf_jz');jzBar();$('#jzov').classList.remove('on');go(b0)};const b0=jzEnd(n)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 function setWird(w){wUsed=true;w.d=new Date().toLocaleDateString('en-CA');localStorage.setItem('mushaf_wird',JSON.stringify(w));updMark();drawHL();
  toast('🔖 حُفظت العلامة: '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a:'صفحة '+w.p))}
@@ -415,7 +442,7 @@ async function showSec(s){
     '<h3>فهرس السور</h3><input placeholder="اذهب إلى صفحة رقم…" inputmode="numeric" onkeydown="if(event.key===\'Enter\')jump(+this.value)"><div class="list">'+
     IDX.surahs.map(x=>`<button onclick="jump(${x.page})"><span>${AR(x.n)}. سورة ${x.name}</span><small>${x.type==='Meccan'?'مكية':'مدنية'} · ${AR(x.ayahs)} آية · ص${AR(x.page)}</small></button>`).join('')+'</div>';
   }else if(s==='juz'){
-    el.innerHTML='<h3>الأجزاء</h3><div class="list">'+IDX.juz.map((p,i)=>`<button onclick="jump(${p})"><span>الجزء ${AR(i+1)}</span><small>صفحة ${AR(p)}</small></button>`).join('')+'</div>';
+    el.innerHTML='<h3>الأجزاء</h3><div class="list">'+IDX.juz.map((p,i)=>`<button onclick="jzStart(${i+1});jump(${p})"><span>الجزء ${AR(i+1)}</span><small>صفحة ${AR(p)}</small></button>`).join('')+'</div>';
   }else{
     el.innerHTML='<h3>البحث في الآيات</h3><input id="q" placeholder="اكتب كلمة من الآية…"><div id="res" class="list res"></div>';
     if(!SEARCH){$('#res').textContent='جارٍ التحميل…';SEARCH=await (await fetch('data/search.json')).json();$('#res').textContent=''}
@@ -616,7 +643,7 @@ async function daily(){
    <div class="bt"><button onclick="openShare(DAILY)">🖼 شاركها</button><button class="o" onclick="go(${p});show('mushaf')">📖 افتح الصفحة</button></div>`}catch(e){}
 }
 
-loadIndex().then(async()=>{const h=+location.hash.slice(1);await go(h||page)});
+loadIndex().then(async()=>{const q=new URLSearchParams(location.search);if(q.get('juz')){jzStart(+q.get('juz'),q.get('k'));history.replaceState(null,'',location.pathname+location.hash)}const h=+location.hash.slice(1);await go(h||page);jzBar()});
 window.addEventListener('hashchange',()=>{const p=+location.hash.slice(1);if(p&&p!==page)go(p)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

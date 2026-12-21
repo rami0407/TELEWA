@@ -80,7 +80,7 @@ let D=null;
 function view(){
   const ref=db.collection('khatmat').doc(id);
   ref.onSnapshot(s=>{if(!s.exists){app.innerHTML='<div class="card"><h2>الختمة غير موجودة</h2><a class="btn" style="display:block;text-align:center;text-decoration:none" href="khatma.html">ابدأ ختمة جديدة</a></div>';return}
-    D=s.data();remember(id,D.name);render(ref)},e=>{app.innerHTML='<div class="card">تعذّر الاتصال: '+esc(e.message)+'</div>'});
+    D=s.data();remember(id,D.name);render(ref);const jq=+new URLSearchParams(location.search).get('j');if(jq&&!window._jq){window._jq=1;history.replaceState(null,'','khatma.html?id='+encodeURIComponent(id));setTimeout(()=>tap(ref,jq),300)}},e=>{app.innerHTML='<div class="card">تعذّر الاتصال: '+esc(e.message)+'</div>'});
 }
 function render(ref){
   const P=D.parts;let taken=0,done=0;for(let i=1;i<=30;i++){if(P[i].by)taken++;if(P[i].done)done++}
@@ -107,7 +107,7 @@ function render(ref){
 function tap(ref,i){
   const p=D.parts[i];const go=()=>tap(ref,i);
   if(!me){askName(go);return}
-  const read=`<a class="btn light" style="display:block;text-align:center;text-decoration:none" href="./#${JUZ[i-1]}">📖 اقرأ الجزء ${AR(i)}</a>`;
+  const read=`<a class="btn light" style="display:block;text-align:center;text-decoration:none" href="mushaf.html?juz=${i}&k=${encodeURIComponent(id)}#${JUZ[i-1]}">📖 اقرأ الجزء ${AR(i)}</a>`;
   if(!p.by){sheet(`<h2>الجزء ${AR(i)}</h2><p class="mut">تحجز هذا الجزء باسم ${esc(me)}؟</p><button class="btn" id="ok">احجز الجزء</button>${read}`);
     $('#ok').onclick=()=>claim(ref,i);return}
   if(p.by===me){const pg=p.prog||0;sheet(`<h2>الجزء ${AR(i)}</h2>${read}
