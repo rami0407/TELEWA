@@ -137,6 +137,19 @@ body.dark .nav .pg,body.dark h2.vt,body.dark .panel h3,body.dark .memo h4,body.d
 body.dark .panel input,body.dark select{background:#17211e;color:var(--ink);border-color:#2c3b36}
 body.dark .seg button:not(.on){background:#17211e}
 body.dark .asb q{color:#9fd6c4}
+.pin{position:relative}
+.zbtn.rdb{left:auto;right:8px}
+.rbar{display:none}
+body.read header,body.read .tabbar,body.read .wird,body.read .hint,body.read .nav,body.read footer,body.read .zbtn,body.read .wfab,body.read .mini{display:none!important}
+body.read main{padding:0;max-width:none}
+body.read #pw{position:fixed;inset:0;border-radius:0;box-shadow:none;z-index:10;background:#fff;overflow:hidden;touch-action:pan-y}
+body.read.dark #pw{background:#141c1a}
+body.read .pin{position:absolute}
+body.read .pin img{width:100%;height:100%;min-height:0;object-fit:fill}
+body.read .rbar{display:flex;position:fixed;z-index:12;top:max(6px,env(safe-area-inset-top));left:6px;gap:6px;align-items:center;opacity:.45;transition:opacity .3s}
+body.read .rbar:active,body.read .rbar.on{opacity:1}
+.rbar button{border:0;border-radius:16px;background:#0f3b33;color:#fff;font-size:13px;padding:6px 11px}
+.rbar span{font-size:12px;color:#0f3b33;background:rgba(255,255,255,.8);border-radius:10px;padding:3px 8px}
 </style>
 </head>
 <body>
@@ -150,7 +163,8 @@ body.dark .asb q{color:#9fd6c4}
 <main>
   <section class="view on" id="v-mushaf">
     <div class="wird" id="wird"><span id="wTxt"></span><button id="wGo">تابع ←</button></div>
-    <div class="pagewrap" id="pw"><img id="pimg" alt="صفحة المصحف"><div class="hl" id="hl"></div><button class="zbtn" id="zOpen">🔍 تكبير</button></div>
+    <div class="pagewrap" id="pw"><div class="pin" id="pin"><img id="pimg" alt="صفحة المصحف"><div class="hl" id="hl"></div></div><button class="zbtn" id="zOpen">🔍 تكبير</button><button class="zbtn rdb" id="rOpen">⛶ تلاوة بملء الشاشة</button></div>
+<div class="rbar" id="rbar"><button id="rExit">✕</button><button id="rFit">↕ ملء الطول</button><span id="rPg"></span></div>
     <p class="hint">اضغط على أي آية لتسمعها أو تقرأ تفسيرها وسبب نزولها</p>
     <div class="nav"><button id="prevBtn">السابقة →</button><span class="pg" id="pgLbl"></span><button id="nextBtn">التالية ←</button></div>
     <footer>صفحات المصحف: «مصحف المدينة النبوية» برواية حفص عن عاصم، النسخة الرقمية الرسمية من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل.<br>التفسير: التفسير الميسر (مجمع الملك فهد). أسباب النزول: «أسباب نزول القرآن» للواحدي، عن الموسوعة القرآنية quranpedia.net. التلاوة: everyayah.com.<br>إعداد: رامي عمر</footer>
@@ -280,7 +294,7 @@ async function go(p){
   p=Math.max(1,Math.min(604,p));page=p;localStorage.setItem('mushaf_last',p);
   history.replaceState(null,'','#'+p);
   $('#pimg').src='pages/'+pad(p)+'.webp';
-  $('#pgLbl').textContent='صفحة '+AR(p);
+  $('#pgLbl').textContent='صفحة '+AR(p);if($('#rPg'))$('#rPg').textContent='صفحة '+AR(p);
   [p+1,p-1].forEach(x=>{if(x>=1&&x<=604){const i=new Image();i.src='pages/'+pad(x)+'.webp'}});
   cur=await (await fetch('data/pages/'+p+'.json')).json();
   const f=cur.find(a=>!a.p)||cur[0];
@@ -424,6 +438,28 @@ zv.addEventListener('touchmove',e=>{if(!zt)return;const t=e.touches;
 zv.addEventListener('touchend',e=>{if(zt&&zt.x0!=null&&e.touches.length===0&&Z.s<=Z.b*1.02){const dx=e.changedTouches[0].clientX-zt.x0;if(Math.abs(dx)>60)go(page+(dx>0?1:-1)).then(zLoad)}if(e.touches.length===0)zt=null},{passive:true});
 zv.addEventListener('wheel',e=>{e.preventDefault();zTo(Z.s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
 addEventListener('resize',()=>{if(zv.classList.contains('on'))zFit()});
+// ===== وضع التلاوة بملء الشاشة =====
+const pin=$('#pin');let rFill=localStorage.getItem('mushaf_rfill')!=='0',rLock=null;
+const CX0=.05,CX1=.955,CY0=.045,CY1=.95;
+function rLayout(){if(!document.body.classList.contains('read')){pin.style.cssText='';return}
+ const W=innerWidth,H=innerHeight,cw=CX1-CX0,ch=CY1-CY0;let w,h,l,t;
+ if(rFill){w=W/cw;h=H/ch;l=-CX0*w;t=-CY0*h}
+ else{w=W/cw;h=w*1.429;if(h*ch>H){h=H/ch;w=h/1.429}l=(W-w*cw)/2-CX0*w;t=(H-h*ch)/2-CY0*h}
+ pin.style.cssText=`width:${w}px;height:${h}px;left:${l}px;top:${t}px`;
+ $('#rFit').textContent=rFill?'▭ الحجم الأصلي':'↕ ملء الطول';}
+async function rEnter(){document.body.classList.add('read');rLayout();
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+ try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
+ try{if('wakeLock' in navigator)rLock=await navigator.wakeLock.request('screen')}catch(e){}
+ rLayout();const b=$('#rbar');b.classList.add('on');setTimeout(()=>b.classList.remove('on'),2500)}
+function rExit(){document.body.classList.remove('read');rLayout();try{rLock&&rLock.release()}catch(e){}rLock=null;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$('#rOpen').onclick=rEnter;$('#rExit').onclick=rExit;
+$('#rFit').onclick=()=>{rFill=!rFill;localStorage.setItem('mushaf_rfill',rFill?'1':'0');rLayout()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('read'))rExit()});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&document.body.classList.contains('read')&&'wakeLock' in navigator){try{rLock=await navigator.wakeLock.request('screen')}catch(e){}}});
+addEventListener('resize',rLayout);
+
 
 
 // ===== بوابة الحفظ =====
