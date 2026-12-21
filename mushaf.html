@@ -258,7 +258,7 @@ body.read .rbar:active,body.read .rbar.on{opacity:1}
   <h3 id="sTitle"></h3>
   <div class="q" id="sText" style="font-size:21px"></div>
   <div class="acts">
-    <button id="sPlay">▶ استماع</button><button id="sTaf">📖 التفسير</button><button id="sAsb">💡 سبب النزول</button>
+    <button id="sPlay">▶ استماع</button><button id="sTaf">📖 التفسير</button><button id="sAsb">💡 سبب النزول</button><button id="sMean">📝 معاني الكلمات</button>
     <button id="sShare">🖼 مشاركة</button><button id="sRep">🔁 كرّر الآية</button><button id="sWird">🔖 وصلت هنا</button>
   </div>
   <div id="sBody"></div>
@@ -343,6 +343,9 @@ function closeSheet(){$('#sheet').classList.remove('on');sel=-1;drawHL()}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('#sWird').onclick=()=>{const a=cur[sel];setWird({p:page,s:a.s,a:a.a});closeSheet()};
 function sToggle(btn,mode,html){const on=sMode!==mode;sMode=on?mode:'';document.querySelectorAll('.acts button').forEach(b=>b.classList.remove('on'));if(on)btn.classList.add('on');$('#sBody').innerHTML=on?html:''}
+const MEAN={};async function meanFor(a){if(!MEAN[a.s])MEAN[a.s]=await (await fetch('data/mean/'+a.s+'.json')).json();return MEAN[a.s][a.a]}
+$('#sMean').onclick=async()=>{const a=cur[sel],m=await meanFor(a).catch(()=>null);
+ sToggle($('#sMean'),'mean',m?`<div class="taf">${m.slice(0,-1).map(w=>`<p style="margin:0 0 8px"><b style="color:var(--g)">${w[0]}</b>: ${w[1]}</p>`).join('')}<small style="color:var(--mut)">المصدر: ${m[m.length-1]}</small></div>`:'<div class="taf">لا كلمات غريبة في هذه الآية.</div>')};
 $('#sTaf').onclick=()=>sToggle($('#sTaf'),'taf',`<div class="taf">${cur[sel].f}</div>`);
 $('#sAsb').onclick=async()=>sToggle($('#sAsb'),'asb',asbHtml(await asbabFor(cur[sel])));
 $('#sPlay').onclick=()=>playOne(sel);
