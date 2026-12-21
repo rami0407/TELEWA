@@ -16,6 +16,10 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 .app{background:#fff;border:0;border-radius:18px;padding:18px 8px;text-align:center;color:var(--ink);text-decoration:none;font:inherit;box-shadow:0 3px 10px rgba(0,0,0,.07);cursor:pointer}
 .app .ic{font-size:40px}.app .t{font-size:19px;font-weight:700;color:var(--g);margin-top:4px}.app .s{font-size:13px;color:var(--mut)}
+.pro{display:block;width:100%;margin-top:16px;background:linear-gradient(135deg,#c9a24a,#e2c47a);color:#1b1b1b;border:0;border-radius:18px;padding:16px;font:inherit;font-size:20px;font-weight:700;box-shadow:0 4px 14px rgba(201,162,74,.4);cursor:pointer}
+.pro small{display:block;font-size:13px;font-weight:400;margin-top:4px;color:#3a3a3a}
+.me{display:flex;align-items:center;gap:10px;margin-top:16px;background:#fff;border:2px solid var(--gold);border-radius:18px;padding:12px;text-decoration:none;color:var(--ink)}
+.me img{width:46px;height:46px;border-radius:50%}.me b{color:var(--g);font-size:18px}.me .st{font-size:14px;color:var(--mut)}.me .go{margin-inline-start:auto;font-size:15px;color:var(--g2);font-weight:700}
 .foot{text-align:center;font-size:12px;color:var(--mut);margin-top:22px}
 .ov{position:fixed;inset:0;background:var(--cream);z-index:10;display:none;flex-direction:column}
 .ov.on{display:flex}
@@ -60,7 +64,8 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
   <button class="app" data-o="qibla"><div class="ic">🧭</div><div class="t">القبلة</div><div class="s">بوصلة اتجاه الكعبة</div></button>
   <a class="app" href="khatma.html"><div class="ic">🤝</div><div class="t">الختمة الجماعية</div><div class="s">وزّعوا الأجزاء بينكم</div></a>
  </div>
- <div class="foot">إعداد رامي عمر</div>
+ <div id="proBox"><button class="pro" id="proBtn"><span>⭐</span> للمشتركين برو اضغط هنا<small>الدخول بحساب Google · سجلّك اليومي وتذكير إذا فاتك الورد</small></button></div>
+ <div class="foot">إعداد رامي عمر · القراءة الحرة متاحة دائماً بلا تسجيل</div>
 </main>
 
 <div class="ov" id="hijri"><div class="bar"><button data-x>✕</button>التاريخ الهجري</div><div class="bd">
@@ -86,6 +91,7 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
  <div class="tot" style="text-align:center;font-size:13px">أبعد الهاتف عن المعادن والمغناطيس. إذا تذبذبت البوصلة حرّك الهاتف على شكل 8</div>
 </div></div>
 
+<script src="firebase-config.js"></script><script src="pro.js"></script>
 <script>
 const $=s=>document.querySelector(s),AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 // ===== الهجري =====
@@ -141,5 +147,15 @@ if(['hijri','tasb','qibla'].includes(location.hash.slice(1)))open_(location.hash
 drawT();
 // متابعة القراءة من العلامة
 try{const w=JSON.parse(localStorage.getItem('mushaf_wird')||'null');if(w&&w.p){const c=$('#cont');c.href='mushaf.html#'+w.p;c.textContent='🔖 تابع من علامتك: صفحة '+AR(w.p);c.style.display='block'}}catch(e){}
+// ===== برو =====
+$('#proBtn').onclick=async()=>{$('#proBtn').disabled=true;try{await PRO.signIn()}catch(e){alert(/configuration-not-found|operation-not-allowed|unauthorized-domain/.test(e.code||'')?'خدمة برو قيد التفعيل، جرّب لاحقاً':'تعذّر الدخول: '+(e.code||e.message))}$('#proBtn').disabled=false};
+PRO.onUser(async u=>{if(!u){return}
+ let st='';try{const d=await PRO.db.collection('users').doc(u.uid).collection('days').doc(PRO.today()).get();const x=d.data()||{};
+  st=`اليوم: ${AR((x.pages||[]).length)} صفحة · ${AR(x.tasbih||0)} تسبيحة`}catch(e){}
+ $('#proBox').innerHTML=`<a class="me" href="my.html">${u.photoURL?`<img src="${u.photoURL}" alt="">`:'👤'}<div><b>أهلاً ${(u.displayName||'').split(' ')[0]}</b><div class="st">${st||'سجلّك اليومي'}</div></div><span class="go">سجلّي ←</span></a>`});
+if(localStorage.getItem('pro')!=='1')PRO.onUser(()=>{});
+// تسجيل التسبيح للمشتركين (دفعات)
+let tq=0;const tf=()=>{if(tq){const n=tq;tq=0;PRO.log({tasbih:n})}};setInterval(tf,10000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tf()});
+$('#tap').addEventListener('click',()=>{tq++});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

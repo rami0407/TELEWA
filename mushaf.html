@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="firebase-config.js"></script><script src="pro.js"></script>
 <title>المصحف الشريف — إعداد رامي عمر</title>
 <meta name="theme-color" content="#0f3b33">
 <link rel="manifest" href="manifest.json">
@@ -321,7 +322,7 @@ async function go(p){
   const f=cur.find(a=>!a.p)||cur[0];
   $('#hSurah').textContent='سورة '+surahName(f.s);
   $('#hSub').textContent='الجزء '+AR(f.j)+' · صفحة '+AR(p);
-  sel=-1;memo.hide=0;$('#mHide').value='0';fillMemo();drawHL();renderView();updMark();jzCheck(prevP,p);
+  sel=-1;memo.hide=0;$('#mHide').value='0';fillMemo();drawHL();renderView();updMark();jzCheck(prevP,p);clearTimeout(window._pl);window._pl=setTimeout(()=>{if(page===p&&window.PRO)PRO.log({page:p})},15000);
 }
 function drawHL(){let h='';const add=(i,c)=>{if(i>=0&&cur[i])cur[i].r.forEach(r=>h+=`<i class="${c}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></i>`)};
  add(playIdx,'p');add(sel,'');
@@ -414,7 +415,7 @@ function jzBar(){document.body.classList.toggle('jz',!!JZ&&!!IDX);if(!JZ||!IDX)r
 function jzCheck(prev,p){if(!JZ)return;jzBar();const b=jzEnd(JZ.n);
  if(p===b&&prev!==b)toast('📍 هذه آخر صفحة في الجزء '+AR(JZ.n));
  if(prev===b&&p===b+1)jzDone()}
-function jzDone(){const n=JZ.n;if(navigator.vibrate)navigator.vibrate([150,80,150,80,300]);
+function jzDone(){const n=JZ.n;if(window.PRO)PRO.log({juz:n});if(navigator.vibrate)navigator.vibrate([150,80,150,80,300]);
  $('#jzT').textContent='أتممت الجزء '+AR(n);let h='';
  if(JZ.k)h+=`<a class="g" href="khatma.html?id=${encodeURIComponent(JZ.k)}&j=${n}">✓ سجّل الإنهاء في الختمة</a>`;
  if(n<30)h+=`<button id="jzN">تابع إلى الجزء ${AR(n+1)}</button>`;h+=`<button class="l" id="jzX">إنهاء القراءة</button>`;
