@@ -14,7 +14,7 @@ function init(){if(ready)return ready;ready=(async()=>{
     subs.forEach(f=>f(u));r()}));
 })();return ready}
 async function signIn(){await init();const p=new firebase.auth.GoogleAuthProvider();
-  try{await firebase.auth().signInWithPopup(p)}catch(e){if(/popup|operation-not-supported|web-storage/.test(e.code||''))return firebase.auth().signInWithRedirect(p);throw e}}
+  try{await firebase.auth().signInWithPopup(p)}catch(e){if(/operation-not-supported|web-storage/.test(e.code||''))return firebase.auth().signInWithRedirect(p);throw e}}
 async function emailIn(email,pass,isNew,name){await init();const A=firebase.auth();
   if(isNew){const c=await A.createUserWithEmailAndPassword(email,pass);if(name)await c.user.updateProfile({displayName:name});return c}
   return A.signInWithEmailAndPassword(email,pass)}
