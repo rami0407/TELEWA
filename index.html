@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>المصحف الشريف — إعداد رامي عمر</title><meta name="theme-color" content="#0f3b33"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<title>المصحف الشريف — إعداد رامي عمر</title><meta name="theme-color" content="#0f3b33"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="المصحف">
 <script>if(/^#\d+$/.test(location.hash))location.replace('mushaf.html'+location.hash)</script>
 <style>
 :root{--g:#0f3b33;--g2:#16564a;--gold:#c9a24a;--cream:#fbf7ec;--ink:#1d2622;--mut:#5c6b65}
@@ -33,6 +33,12 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
 .dh.done{opacity:.45}.dh.done .c b{background:#2e8b57;color:#fff}
 .prg{width:100%;max-width:520px;height:8px;background:#e5dfcf;border-radius:4px;margin-bottom:12px}.prg i{display:block;height:100%;background:var(--g2);border-radius:4px}
 .rt{width:100%;max-width:520px;border-collapse:collapse;font-size:15px;background:#fff;border-radius:12px;overflow:hidden}.rt td,.rt th{padding:7px 4px;text-align:center;border-bottom:1px solid #eee}.rt th{background:var(--g);color:#fff}.rt tr.td{background:#fff3c4;font-weight:700}
+.inst{position:relative;display:flex;align-items:center;gap:10px;margin-top:12px;background:#fff;border:2px dashed var(--g2);border-radius:18px;padding:12px}
+.inst .ii{display:flex;align-items:center;gap:10px;flex:1}.inst img{width:46px;height:46px;border-radius:12px}
+.inst b{display:block;color:var(--g);font-size:17px}.inst small{color:var(--mut);font-size:13px}
+.inst #instGo{background:var(--g);color:#fff;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;white-space:nowrap}
+.inst .x{position:absolute;top:-10px;left:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#ddd;font-size:13px}
+.ovs{margin-top:8px;background:#fff3c4;border-radius:14px;padding:12px;font-size:15px;line-height:1.8}
 .foot{text-align:center;font-size:12px;color:var(--mut);margin-top:22px}
 .ov{position:fixed;inset:0;background:var(--cream);z-index:10;display:none;flex-direction:column}
 .ov.on{display:flex}
@@ -72,6 +78,8 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
  <a class="big" href="mushaf.html"><div class="ic">📖</div><div class="t">المصحف الشريف</div><div class="s">اقرأ · استمع · احفظ</div></a>
  <button class="nxt" data-o="pray" id="nxt"></button>
  <a class="cont" id="cont" href="mushaf.html" style="display:none"></a>
+ <div class="inst" id="inst" style="display:none"><div class="ii"><img src="icon-192.png" alt=""><div><b>ثبّت المصحف على شاشتك</b><small>أيقونة على هاتفك تفتحه بضغطة، مثل أي تطبيق</small></div></div><button id="instGo">📲 ثبّت</button><button class="x" id="instX" aria-label="إخفاء">✕</button></div>
+ <div class="ovs" id="iosH" style="display:none"></div>
  <div class="grid">
   <button class="app" data-o="hijri"><div class="ic">🌙</div><div class="t">التاريخ الهجري</div><div class="s" id="hs"></div></button>
   <button class="app" data-o="tasb"><div class="ic">📿</div><div class="t">المسبحة</div><div class="s" id="ts">عدّاد الأذكار</div></button>
@@ -204,6 +212,16 @@ function drawRam(){const R=ramInfo();if(!R)return;const st=R.start;const days=[]
  <div class="sm">الإمساك قبل الفجر بعشر دقائق · بداية الشهر حسب أم القرى وقد تختلف حسب رؤية الهلال · ${LOC.n}</div>`;
  $('#ramB').innerHTML=h}
 (()=>{const R=ramInfo();if(R)$('#rs2').textContent=R.inNow?AR(R.day)+' رمضان · ورد اليوم الجزء '+AR(Math.min(30,R.day)):'بعد '+AR(Math.ceil((R.start-today)/864e5))+' يوماً · الإمساكية والورد اليومي'})();
+// ===== تثبيت التطبيق =====
+(()=>{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone||localStorage.getItem('inst_hide')==='1')return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);let dp=null;const box=$('#inst');
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;box.style.display='flex'});
+ if(ios)box.style.display='flex';
+ setTimeout(()=>{if(!dp&&!ios&&/android/i.test(navigator.userAgent))box.style.display='flex'},2500);
+ $('#instGo').onclick=async()=>{if(dp){dp.prompt();const r=await dp.userChoice;if(r.outcome==='accepted')box.style.display='none';dp=null;return}
+  const h=$('#iosH');h.style.display='block';h.innerHTML=ios?'على الآيفون: افتح الصفحة في <b>Safari</b>، اضغط زر المشاركة <b>⬆️</b> بالأسفل، ثم <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم <b>إضافة</b>.':'في Chrome: اضغط <b>⋮</b> فوق، ثم <b>«إضافة إلى الشاشة الرئيسية»</b> أو <b>«تثبيت التطبيق»</b>، ثم <b>تثبيت</b>.'};
+ $('#instX').onclick=()=>{box.style.display='none';$('#iosH').style.display='none';localStorage.setItem('inst_hide','1')};
+ addEventListener('appinstalled',()=>{box.style.display='none'})})();
 // ===== التنقل =====
 function open_(id){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));if(id){$('#'+id).classList.add('on');if(id==='hijri'){cm=H0.m;cy=H0.y;drawCal()}if(id==='tasb')drawT();if(id==='pray')drawPray();if(id==='adhk')drawAdh();if(id==='ram')drawRam()}}
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{history.pushState({o:b.dataset.o},'','#'+b.dataset.o);open_(b.dataset.o)});
