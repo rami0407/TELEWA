@@ -19,7 +19,7 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
 .pro{display:block;width:100%;margin-top:16px;background:linear-gradient(135deg,#c9a24a,#e2c47a);color:#1b1b1b;border:0;border-radius:18px;padding:16px;font:inherit;font-size:20px;font-weight:700;box-shadow:0 4px 14px rgba(201,162,74,.4);cursor:pointer}
 .pro small{display:block;font-size:13px;font-weight:400;margin-top:4px;color:#3a3a3a}
 .me{display:flex;align-items:center;gap:10px;margin-top:16px;background:#fff;border:2px solid var(--gold);border-radius:18px;padding:12px;text-decoration:none;color:var(--ink)}
-.me img{width:46px;height:46px;border-radius:50%}.me b{color:var(--g);font-size:18px}.me .st{font-size:14px;color:var(--mut)}.me .go{margin-inline-start:auto;font-size:15px;color:var(--g2);font-weight:700}
+.me img{width:46px;height:46px;border-radius:50%}.me{background:linear-gradient(135deg,#fffaf0,#f6ead0)}.me b{color:var(--g);font-size:18px}.me .st{font-size:14px;color:var(--mut)}.me .go{margin-inline-start:auto;font-size:15px;color:var(--g2);font-weight:700}
 .nxt{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px;background:var(--g);color:#fff;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-size:17px}
 .nxt b{color:var(--gold)}
 .app.wide{grid-column:1/-1}
@@ -255,7 +255,7 @@ $('#lGoogle').onclick=async()=>{try{await PRO.signIn();history.back()}catch(e){$
 PRO.onUser(async u=>{if(!u){return}
  let st='';try{const d=await PRO.db.collection('users').doc(u.uid).collection('days').doc(PRO.today()).get();const x=d.data()||{};
   st=`اليوم: ${AR((x.pages||[]).length)} صفحة · ${AR(x.tasbih||0)} تسبيحة`}catch(e){}
- $('#proBox').innerHTML=`<a class="me" href="my.html">${u.photoURL?`<img src="${u.photoURL}" alt="">`:'👤'}<div><b>أهلاً ${(u.displayName||(u.email||'').split('@')[0]).split(' ')[0]}</b><div class="st">${st||'سجلّك اليومي'}</div></div><span class="go">سجلّي ←</span></a>`});
+ $('#proBox').innerHTML=`<a class="me" href="my.html">${u.photoURL?`<img src="${u.photoURL}" alt="">`:'👤'}<div><b>⭐ أهلاً ${(u.displayName||(u.email||'').split('@')[0]).split(' ')[0]}</b><div class="st">${st||'سجلّك اليومي'}</div></div><span class="go">سجلّي ←</span></a>`});
 if(localStorage.getItem('pro')!=='1')PRO.onUser(()=>{});
 // تسجيل التسبيح للمشتركين (دفعات)
 let tq=0;const tf=()=>{if(tq){const n=tq;tq=0;PRO.log({tasbih:n})}};setInterval(tf,10000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tf()});

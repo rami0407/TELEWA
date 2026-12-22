@@ -13,23 +13,35 @@ main{max-width:520px;margin:auto;padding:14px}
 .days b{display:block;font-size:15px}
 h3{margin:0 0 10px;color:var(--g)}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:12px;font:inherit;font-size:16px;font-weight:700;background:#e8f1ee;color:var(--g);margin-top:8px}
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.ach div{border-radius:14px;padding:10px 4px;background:#f1ece0;font-size:12px;color:#5c6b65}.ach div i{display:block;font-style:normal;font-size:30px;filter:grayscale(1);opacity:.35}
+.ach div.on{background:linear-gradient(135deg,#fff3c4,#f3e2a9);color:#1d2622;font-weight:700}.ach div.on i{filter:none;opacity:1}
+.fv{border-bottom:1px solid #eee;padding:10px 0}.fv a{color:#0f3b33;text-decoration:none;font-size:18px;line-height:1.8}.fv small{color:#5c6b65}.fv p{margin:6px 0 0;background:#f7f3e8;border-radius:10px;padding:8px}
+.badge{display:inline-block;background:linear-gradient(135deg,#c9a24a,#e2c47a);color:#1b1b1b;border-radius:10px;padding:2px 10px;font-size:14px;margin-inline-start:6px}
 .big{font-size:22px;text-align:center;color:var(--g);font-weight:700}
 </style><script src="firebase-config.js"></script><script src="pro.js"></script></head><body>
-<header><a href="./">🏠</a>سجلّي</header>
+<header><a href="./">🏠</a>سجلّي <span class="badge">⭐ برو</span></header>
 <main id="m"><div class="card big">جارٍ التحميل…</div></main>
 <script>
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]),$=s=>document.querySelector(s);
 PRO.init().then(()=>PRO.onUser(async u=>{
  if(!u){$('#m').innerHTML='<div class="card big">سجّل دخولك من الصفحة الرئيسية<br><a class="btn" href="./">الرئيسية</a></div>';return}
  const ref=PRO.db.collection('users').doc(u.uid);const top=(await ref.get()).data()||{};
+ const D40=[];for(let i=39;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);D40.push(d.toLocaleDateString('en-CA'))}
  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toLocaleDateString('en-CA'))}
- const snap=await ref.collection('days').where(firebase.firestore.FieldPath.documentId(),'>=',days[0]).get();const D={};snap.forEach(x=>D[x.id]=x.data());
- const T=D[days[13]]||{};let streak=0;for(let i=13;i>=0;i--){const x=D[days[i]];if(x&&(x.pages||[]).length)streak++;else if(i<13)break}
+ const snap=await ref.collection('days').where(firebase.firestore.FieldPath.documentId(),'>=',D40[0]).get();const D={};snap.forEach(x=>D[x.id]=x.data());
+ const T=D[days[13]]||{};let streak=0;for(let i=39;i>=0;i--){const x=D[D40[i]];if(x&&(x.pages||[]).length)streak++;else if(i<39)break}
+ let best=0,run=0;D40.forEach(k=>{const x=D[k];if(x&&(x.pages||[]).length){run++;best=Math.max(best,run)}else run=0});
+ const favs=await PRO.favAll().catch(()=>[]);const nf=favs.filter(f=>f.fav).length,nn=favs.filter(f=>f.note).length;
+ const PG=top.pagesAll||0,JZ=top.juzDone||0,TS=top.tasbihAll||0;
+ const ACH=[['🌱','أول صفحة',PG>=1],['📖','١٠٠ صفحة',PG>=100],['📚','٦٠٤ صفحات',PG>=604],['🧩','أول جزء',JZ>=1],['🏅','٥ أجزاء',JZ>=5],['🏆','٣٠ جزءاً',JZ>=30],['🔥','٣ أيام متتالية',best>=3],['⭐','٧ أيام متتالية',best>=7],['💎','٣٠ يوماً',best>=30],['📿','١٠٠ تسبيحة',TS>=100],['🌟','١٠٠٠ تسبيحة',TS>=1000],['👑','١٠ آلاف تسبيحة',TS>=10000],['❤️','أول آية مفضلة',nf>=1],['✍️','أول تدبّر',nn>=1],['🕌','١٠ تدبّرات',nn>=10]];
  const pages=Object.values(D).reduce((a,x)=>a+(x.pages||[]).length,0);
  $('#m').innerHTML=`<div class="card"><h3>اليوم</h3><div class="st"><div><b>${AR((T.pages||[]).length)}</b><span>صفحة</span></div><div><b>${AR((T.juz||[]).length)}</b><span>جزء أتممته</span></div><div><b>${AR(T.tasbih||0)}</b><span>تسبيحة</span></div></div></div>
- <div class="card"><div class="st"><div><b>${AR(streak)}</b><span>أيام متتالية 🔥</span></div><div><b>${AR(pages)}</b><span>صفحة بأسبوعين</span></div><div><b>${AR(top.tasbihAll||0)}</b><span>كل التسبيح</span></div></div></div>
+ <div class="card"><div class="st"><div><b>${AR(streak)}</b><span>أيام متتالية 🔥</span></div><div><b>${AR(PG||pages)}</b><span>صفحة قرأتها</span></div><div><b>${AR(top.tasbihAll||0)}</b><span>كل التسبيح</span></div></div></div>
  <div class="card"><h3>آخر أسبوعين</h3><div class="days">${days.map(d=>{const x=D[d]||{},r=(x.pages||[]).length,t=x.tasbih||0;return `<div class="${r&&t?'rt':r?'r':t?'t':''}"><b>${AR(+d.slice(8))}</b>${r?AR(r)+'ص':''}${t?'<br>'+AR(t)+'ت':''}</div>`}).join('')}</div>
  <p style="font-size:12px;color:#5c6b65">الصفحة تُحسب بعد ١٥ ثانية من فتحها · أخضر: قرأ وسبّح</p></div>
+ <div class="card"><h3>أوسمتي ${AR(ACH.filter(a=>a[2]).length)} من ${AR(ACH.length)}</h3><div class="ach">${ACH.map(a=>`<div class="${a[2]?'on':''}"><i>${a[0]}</i>${a[1]}</div>`).join('')}</div></div>
+ <div class="card"><h3>⭐ آياتي المفضلة وتدبّراتي</h3>${favs.length?favs.map(f=>`<div class="fv"><a href="mushaf.html#${f.p||1}">${f.fav?'⭐ ':''}${(f.t||'').slice(0,140)}</a><br><small>سورة ${AR(f.s)} · الآية ${AR(f.a)} · صفحة ${AR(f.p||'')}</small>${f.note?`<p>✍️ ${f.note.replace(/</g,'&lt;')}</p>`:''}</div>`).join(''):'<p style="color:#5c6b65;margin:0">اضغط على أي آية في المصحف ثم «⭐ المفضلة» أو «✍️ تدبّري».</p>'}</div>
  <div class="card"><h3>التذكير</h3><p style="margin:0;color:#5c6b65">إذا مرّت ٢٤ ساعة بلا قراءة يصلك تذكير على الهاتف. (قيد التفعيل)</p></div>
  <button class="btn" id="out">تسجيل الخروج (${u.email||''})</button>`;
  $('#out').onclick=async()=>{await PRO.signOut();location.href='./'}}));

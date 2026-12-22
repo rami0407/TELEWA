@@ -101,6 +101,8 @@ body.dark .wird{background:#2b2a1a;color:var(--ink)}
 .sheet h3{margin:0;color:var(--g);font-size:16px}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
 .acts button{border:0;border-radius:12px;padding:10px 4px;background:var(--card);color:var(--g);font-size:13px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.pb{background:#c9a24a;color:#1b1b1b;border-radius:6px;padding:0 4px;font-size:9px;vertical-align:top}
+.acts button.fav{background:#fff3c4}
 .acts button[disabled]{opacity:.4}
 .acts button.on{background:var(--g2);color:#fff}
 .drawer{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none}
@@ -259,7 +261,7 @@ body.read .rbar:active,body.read .rbar.on{opacity:1}
   <div class="q" id="sText" style="font-size:21px"></div>
   <div class="acts">
     <button id="sPlay">▶ استماع</button><button id="sTaf">📖 التفسير</button><button id="sAsb">💡 سبب النزول</button><button id="sMean">📝 معاني الكلمات</button>
-    <button id="sShare">🖼 مشاركة</button><button id="sRep">🔁 كرّر الآية</button><button id="sWird">🔖 وصلت هنا</button>
+    <button id="sShare">🖼 مشاركة</button><button id="sRep">🔁 كرّر الآية</button><button id="sWird">🔖 وصلت هنا</button><button id="sFav">⭐ المفضلة <sup class="pb">برو</sup></button><button id="sNote">✍️ تدبّري <sup class="pb">برو</sup></button>
   </div>
   <div id="sBody"></div>
 </div></div>
@@ -338,7 +340,7 @@ async function openSheet(i){sel=i;drawHL();const a=cur[i];sMode='';
  $('#sText').textContent=a.t+' ﴿'+AR(a.a)+'﴾';$('#sBody').innerHTML='';
  document.querySelectorAll('.acts button').forEach(b=>b.classList.remove('on'));
  $('#sheet').classList.add('on');
- const L=await asbabFor(a);$('#sAsb').disabled=!L.length;$('#sAsb').textContent=L.length?'💡 سبب النزول':'💡 لا سبب نزول'}
+ favMark();const L=await asbabFor(a);$('#sAsb').disabled=!L.length;$('#sAsb').textContent=L.length?'💡 سبب النزول':'💡 لا سبب نزول'}
 function closeSheet(){$('#sheet').classList.remove('on');sel=-1;drawHL()}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('#sWird').onclick=()=>{const a=cur[sel];setWird({p:page,s:a.s,a:a.a});closeSheet()};
@@ -346,6 +348,15 @@ function sToggle(btn,mode,html){const on=sMode!==mode;sMode=on?mode:'';document.
 const MEAN={};async function meanFor(a){if(!MEAN[a.s])MEAN[a.s]=await (await fetch('data/mean/'+a.s+'.json')).json();return MEAN[a.s][a.a]}
 $('#sMean').onclick=async()=>{const a=cur[sel],m=await meanFor(a).catch(()=>null);
  sToggle($('#sMean'),'mean',m?`<div class="taf">${m.slice(0,-1).map(w=>`<p style="margin:0 0 8px"><b style="color:var(--g)">${w[0]}</b>: ${w[1]}</p>`).join('')}<small style="color:var(--mut)">المصدر: ${m[m.length-1]}</small></div>`:'<div class="taf">لا كلمات غريبة في هذه الآية.</div>')};
+// ===== ميزات برو: المفضلة والتدبّر ومزامنة العلامة =====
+const needPro=()=>{if(window.PRO&&PRO.isPro())return false;sToggle($('#sFav'),'pro','<div class="taf" style="text-align:center">⭐ هذه ميزة للمشتركين برو.<br>سجّل دخولك مجاناً بالإيميل من الصفحة الرئيسية لتحفظ آياتك المفضلة وتدبّراتك، وتنتقل معك علامتك بين أجهزتك.<br><a href="./#login" style="display:inline-block;margin-top:10px;background:#c9a24a;color:#1b1b1b;border-radius:10px;padding:8px 16px;text-decoration:none;font-weight:700">ادخل الآن</a></div>');return true};
+async function favMark(){const b=$('#sFav');b.classList.remove('fav');if(!window.PRO||!PRO.isPro()||sel<0)return;const a=cur[sel];const f=await PRO.favGet(a).catch(()=>null);if(a===cur[sel]&&f&&f.fav)b.classList.add('fav')}
+$('#sFav').onclick=async()=>{if(needPro())return;const a=cur[sel],b=$('#sFav'),on=!b.classList.contains('fav');b.classList.toggle('fav',on);
+ await PRO.favSet(a,{fav:on,p:page,t:a.t});toast(on?'⭐ أُضيفت إلى مفضلتك':'أُزيلت من المفضلة')};
+$('#sNote').onclick=async()=>{if(needPro())return;const a=cur[sel];const f=await PRO.favGet(a).catch(()=>null)||{};
+ sToggle($('#sNote'),'note',`<div class="taf"><textarea id="nTxt" rows="4" style="width:100%;box-sizing:border-box;font:inherit;font-size:17px;border-radius:10px;border:1px solid #ccc;padding:8px" placeholder="ماذا تعلّمت من هذه الآية؟ ما الذي ستعمل به اليوم؟">${(f.note||'').replace(/</g,'&lt;')}</textarea><button id="nSave" style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:10px;background:var(--g);color:#fff;font:inherit;font-weight:700">حفظ التدبّر</button></div>`);
+ if($('#nSave'))$('#nSave').onclick=async()=>{await PRO.favSet(a,{note:$('#nTxt').value.trim(),p:page,t:a.t});toast('✍️ حُفظ تدبّرك')}};
+if(window.PRO&&PRO.isPro())PRO.wirdPull().then(r=>{const l=wird();if(r&&(!l||(r.ts||0)>(l.ts||0))){localStorage.setItem('mushaf_wird',JSON.stringify(r));updMark();drawHL()}}).catch(()=>{});
 $('#sTaf').onclick=()=>sToggle($('#sTaf'),'taf',`<div class="taf">${cur[sel].f}</div>`);
 $('#sAsb').onclick=async()=>sToggle($('#sAsb'),'asb',asbHtml(await asbabFor(cur[sel])));
 $('#sPlay').onclick=()=>playOne(sel);
@@ -426,7 +437,7 @@ function jzDone(){const n=JZ.n;if(window.PRO)PRO.log({juz:n});if(navigator.vibra
  if($('#jzN'))$('#jzN').onclick=()=>{JZ={n:n+1,k:null};jzSave();$('#jzov').classList.remove('on');if(page!==jzFirst(n+1))go(jzFirst(n+1))};
  $('#jzX').onclick=()=>{JZ=null;localStorage.removeItem('mushaf_jz');jzBar();$('#jzov').classList.remove('on');go(b0)};const b0=jzEnd(n)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-function setWird(w){wUsed=true;w.d=new Date().toLocaleDateString('en-CA');localStorage.setItem('mushaf_wird',JSON.stringify(w));updMark();drawHL();
+function setWird(w){wUsed=true;w.d=new Date().toLocaleDateString('en-CA');w.ts=Date.now();localStorage.setItem('mushaf_wird',JSON.stringify(w));if(window.PRO)PRO.wirdPush(w);updMark();drawHL();
  toast('🔖 حُفظت العلامة: '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a:'صفحة '+w.p))}
 function updMark(){const w=wird();$('#markBtn').style.background=w&&w.p===page?'var(--gold)':'';
  const b=$('#wird');if(!wUsed&&w&&w.p!==page){$('#wTxt').textContent='🔖 وصلت إلى '+(w.a?'سورة '+surahName(w.s)+' آية '+w.a+' · ':'')+'صفحة '+w.p;b.classList.add('on')}else b.classList.remove('on');
