@@ -39,6 +39,7 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
 .inst #instGo{background:var(--g);color:#fff;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;white-space:nowrap}
 .inst .x{position:absolute;top:-10px;left:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#ddd;font-size:13px}
 .ovs{margin-top:8px;background:#fff3c4;border-radius:14px;padding:12px;font-size:15px;line-height:1.8}
+.inp{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:13px;border:1px solid #ccc;border-radius:12px;font:inherit;font-size:17px;text-align:right}
 .foot{text-align:center;font-size:12px;color:var(--mut);margin-top:22px}
 .ov{position:fixed;inset:0;background:var(--cream);z-index:10;display:none;flex-direction:column}
 .ov.on{display:flex}
@@ -89,7 +90,7 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
   <button class="app" data-o="adhk"><div class="ic">☀️</div><div class="t">الأذكار</div><div class="s" id="as">الصباح والمساء</div></button>
   <button class="app wide" data-o="ram"><div class="ic">🌙🏮</div><div class="t">رمضان</div><div class="s" id="rs2"></div></button>
  </div>
- <div id="proBox"><button class="pro" id="proBtn"><span>⭐</span> للمشتركين برو اضغط هنا<small>الدخول بحساب Google · سجلّك اليومي وتذكير إذا فاتك الورد</small></button></div>
+ <div id="proBox"><button class="pro" id="proBtn"><span>⭐</span> للمشتركين برو اضغط هنا<small>الدخول بالإيميل أو بحساب Google · سجلّك اليومي وتذكير إذا فاتك الورد</small></button></div>
  <div class="foot">إعداد رامي عمر · القراءة الحرة متاحة دائماً بلا تسجيل</div>
 </main>
 
@@ -117,6 +118,18 @@ main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px}
 </div></div>
 
 <script src="firebase-config.js"></script><script src="pro.js"></script>
+<div class="ov" id="login"><div class="bar"><button data-x>✕</button>الدخول للمشتركين</div><div class="bd">
+ <div class="hb" style="text-align:right">
+  <div class="tabs2"><button data-l="in" class="on">دخول</button><button data-l="new">حساب جديد</button></div>
+  <input id="lName" class="inp" placeholder="الاسم" style="display:none">
+  <input id="lMail" class="inp" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr">
+  <input id="lPass" class="inp" type="password" placeholder="كلمة السر (٦ أحرف على الأقل)" autocomplete="current-password" dir="ltr">
+  <button class="btn" id="lGo" style="width:100%">دخول</button>
+  <a href="#" id="lForgot" style="display:block;text-align:center;margin-top:10px;color:var(--g2)">نسيت كلمة السر؟</a>
+  <div class="sm" id="lMsg"></div>
+  <div class="sm" style="margin:14px 0 6px">أو</div>
+  <button class="btn" id="lGoogle" style="width:100%;background:#fff;color:#1d2622;border:1px solid #ccc">ادخل بحساب Google</button>
+ </div></div></div>
 <div class="ov" id="pray"><div class="bar"><button data-x>✕</button>أوقات الصلاة</div><div class="bd">
  <div class="sm" id="pLoc"></div><div class="pl" id="pl"></div>
  <div class="row"><select id="pMeth"></select><button id="pGps">📍 موقعي</button></div>
@@ -226,17 +239,23 @@ function drawRam(){const R=ramInfo();if(!R)return;const st=R.start;const days=[]
 function open_(id){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));if(id){$('#'+id).classList.add('on');if(id==='hijri'){cm=H0.m;cy=H0.y;drawCal()}if(id==='tasb')drawT();if(id==='pray')drawPray();if(id==='adhk')drawAdh();if(id==='ram')drawRam()}}
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{history.pushState({o:b.dataset.o},'','#'+b.dataset.o);open_(b.dataset.o)});
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>history.back());
-addEventListener('popstate',()=>open_(['hijri','tasb','qibla','pray','adhk','ram'].includes(location.hash.slice(1))?location.hash.slice(1):null));
-if(['hijri','tasb','qibla','pray','adhk','ram'].includes(location.hash.slice(1)))open_(location.hash.slice(1));
+addEventListener('popstate',()=>open_(['hijri','tasb','qibla','pray','adhk','ram','login'].includes(location.hash.slice(1))?location.hash.slice(1):null));
+if(['hijri','tasb','qibla','pray','adhk','ram','login'].includes(location.hash.slice(1)))open_(location.hash.slice(1));
 drawT();
 // متابعة القراءة من العلامة
 try{const w=JSON.parse(localStorage.getItem('mushaf_wird')||'null');if(w&&w.p){const c=$('#cont');c.href='mushaf.html#'+w.p;c.textContent='🔖 تابع من علامتك: صفحة '+AR(w.p);c.style.display='block'}}catch(e){}
 // ===== برو =====
-$('#proBtn').onclick=async()=>{$('#proBtn').disabled=true;try{await PRO.signIn()}catch(e){alert(/configuration-not-found|operation-not-allowed|unauthorized-domain/.test(e.code||'')?'خدمة برو قيد التفعيل، جرّب لاحقاً':'تعذّر الدخول: '+(e.code||e.message))}$('#proBtn').disabled=false};
+const AERR={'auth/invalid-email':'الإيميل غير صحيح','auth/missing-password':'اكتب كلمة السر','auth/weak-password':'كلمة السر قصيرة (٦ أحرف على الأقل)','auth/email-already-in-use':'هذا الإيميل مسجّل، اختر «دخول»','auth/invalid-credential':'الإيميل أو كلمة السر غير صحيحة','auth/wrong-password':'كلمة السر غير صحيحة','auth/user-not-found':'لا يوجد حساب بهذا الإيميل','auth/too-many-requests':'محاولات كثيرة، جرّب بعد قليل','auth/network-request-failed':'لا يوجد اتصال بالإنترنت','auth/operation-not-allowed':'خدمة برو قيد التفعيل','auth/configuration-not-found':'خدمة برو قيد التفعيل','auth/unauthorized-domain':'خدمة برو قيد التفعيل'};
+const aErr=e=>AERR[e.code]||('تعذّر: '+(e.code||e.message));let lNew=false;
+$('#proBtn').onclick=()=>{history.pushState({o:'login'},'','#login');open_('login')};
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lNew=b.dataset.l==='new';document.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===b));$('#lName').style.display=lNew?'block':'none';$('#lGo').textContent=lNew?'أنشئ حسابي':'دخول';$('#lPass').autocomplete=lNew?'new-password':'current-password';$('#lMsg').textContent=''});
+$('#lGo').onclick=async()=>{$('#lMsg').textContent='…';try{await PRO.emailIn($('#lMail').value.trim(),$('#lPass').value,lNew,$('#lName').value.trim());history.back()}catch(e){$('#lMsg').textContent=aErr(e)}};
+$('#lForgot').onclick=async e=>{e.preventDefault();const m=$('#lMail').value.trim();if(!m){$('#lMsg').textContent='اكتب إيميلك أولاً';return}try{await PRO.resetPass(m);$('#lMsg').textContent='أرسلنا رابط تغيير كلمة السر إلى إيميلك'}catch(e){$('#lMsg').textContent=aErr(e)}};
+$('#lGoogle').onclick=async()=>{try{await PRO.signIn();history.back()}catch(e){$('#lMsg').textContent=aErr(e)}};
 PRO.onUser(async u=>{if(!u){return}
  let st='';try{const d=await PRO.db.collection('users').doc(u.uid).collection('days').doc(PRO.today()).get();const x=d.data()||{};
   st=`اليوم: ${AR((x.pages||[]).length)} صفحة · ${AR(x.tasbih||0)} تسبيحة`}catch(e){}
- $('#proBox').innerHTML=`<a class="me" href="my.html">${u.photoURL?`<img src="${u.photoURL}" alt="">`:'👤'}<div><b>أهلاً ${(u.displayName||'').split(' ')[0]}</b><div class="st">${st||'سجلّك اليومي'}</div></div><span class="go">سجلّي ←</span></a>`});
+ $('#proBox').innerHTML=`<a class="me" href="my.html">${u.photoURL?`<img src="${u.photoURL}" alt="">`:'👤'}<div><b>أهلاً ${(u.displayName||(u.email||'').split('@')[0]).split(' ')[0]}</b><div class="st">${st||'سجلّك اليومي'}</div></div><span class="go">سجلّي ←</span></a>`});
 if(localStorage.getItem('pro')!=='1')PRO.onUser(()=>{});
 // تسجيل التسبيح للمشتركين (دفعات)
 let tq=0;const tf=()=>{if(tq){const n=tq;tq=0;PRO.log({tasbih:n})}};setInterval(tf,10000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tf()});
